@@ -402,6 +402,18 @@ namespace RageLib.GtaVI.Scripting
       var sb = new StringBuilder(_list.Count * 24);
       sb.Append("// GTA VI script, decompiled by SparkIV: ").Append(_funcs.Count).Append(" functions, ")
         .Append(_list.Count).Append(" instructions\n");
+      // program header: +0x10 = joaat of the script's name (checked on all 266 named story scripts), +0x18 = program
+      // version, +0x128 = size of the static data in bytes
+      byte[] hdr = _program.SystemData;
+      if (hdr.Length >= 0x130)
+      {
+        uint nameCode = BinaryPrimitives.ReadUInt32LittleEndian(hdr.AsSpan(0x10));
+        uint version = BinaryPrimitives.ReadUInt32LittleEndian(hdr.AsSpan(0x18));
+        uint statics = BinaryPrimitives.ReadUInt32LittleEndian(hdr.AsSpan(0x128));
+        sb.Append("// script name code 0x").Append(nameCode.ToString("X8", CultureInfo.InvariantCulture))
+          .Append(" (joaat of the script's name), program version ").Append(version)
+          .Append(", static data ").Append(statics.ToString("N0", CultureInfo.InvariantCulture)).Append(" bytes\n");
+      }
       sb.Append("// arg<n> = function arguments, local<n> = locals, s<n> = values kept on the stack across branches,\n");
       sb.Append("// p->d_XX / q_ / b_ / w_ / v_ / m_ = 32-bit / 64-bit / 8-bit / 16-bit / vector / block field at byte offset XX;\n");
       sb.Append("// local2[6] = 6 consecutive slots from local2 (a struct value); v[k] = slot k of a multi-slot value;\n");
