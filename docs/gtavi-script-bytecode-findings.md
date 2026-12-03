@@ -7,8 +7,8 @@
 | area | state |
 |---|---|
 | decoding | all 745 story scripts + main script, 32.5 M instructions, 0 decode errors, 0 bad jumps |
-| structure | if/else, while/do/for/foreach, switch, break/continue; boolean, copy-propagation and struct-literal passes; since 2026-11-28 hash switches, switch joins, tail duplication, block moves and if/loop recovery; since 2026-11-30 merged values (`?:`, search loops with `break`). Story scripts: 92,194 gotos left (from 768,506); 96.9 % of the 569,543 functions have none |
-| stack analysis | story scripts 2,194 unresolved slots (was 18,862; static operands fixed, array element sizes shared per variable, 2026-11-30) |
+| structure | if/else, while/do/for/foreach, switch, break/continue; boolean, copy-propagation and struct-literal passes; since 2026-11-28 hash switches, switch joins, tail duplication, block moves and if/loop recovery; since 2026-11-30 merged values (`?:`, search loops with `break`), early exits as block breaks. Story scripts: 78,276 gotos left (from 768,506); 97.7 % of the 571,381 functions have none |
+| stack analysis | story scripts 1,482 unresolved slots (was 18,862; static operands fixed, array element sizes shared per variable, 2026-11-30; functions without ENTER, 2026-12-03) |
 | functions | main script: 2,240 by method name, 293 as `Type::vN`; story scripts named via vtables (`Type::vN`) |
 | method names | 414 (86 sure, rest likely/guessed) |
 | class names | 341 (namespaces unknown) |
