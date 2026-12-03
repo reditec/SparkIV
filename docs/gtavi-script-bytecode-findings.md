@@ -273,6 +273,15 @@ VM model:
     return size came from such a tail are now `void` (e.g. `scriptbase.func_7826`). The main script has 3,066
     functions, the count OpenVI-CE shows as well. `SPARKIV_NO_ENTERLESS_FUNCTIONS=1` turns it off.
 
+15. **Values kept across a store (2026-12-04, a correctness fix).** A value left on the stack (by DUP, or pushed
+    before) was printed as its expression even after a store had changed a variable in it. `PUSH_LOCAL_2; INC; DUP;
+    STORE_LOCAL_2; ARRAY_LOAD` printed `local2 = local2 + 1; … arg0[local2 + 1]` (one element too far, in the generic
+    sort helper of every script); a field-of-view check computed `dot(forward, forward)` because `normalize3(local2)`
+    was read after `local2` had been overwritten; enumerators read `arr[index]` after `index++`. Now, before any store
+    to a local, argument, field, static, global or pointer target, the copy of the stored value on the stack becomes
+    the target and every other stack value that mentions the target is saved in a temporary first. 361 of 745 story
+    scripts change (+11,840 / −10,283 lines); gotos 78,254, checks clean. `SPARKIV_NO_STORE_FIX=1` turns it off.
+
 14. Types of locals and arguments (2026-12-03). Typed opcodes give the type of their operands: arithmetic, comparisons
     and compare-jumps exist per type (int, uint, int64, uint64, float, double), float constants are PUSH_F32 / PUSH_F1,
     and a comparison result is a bool. Every plain local or argument collects that evidence (as an operand, or as the

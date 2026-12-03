@@ -4155,6 +4155,53 @@ namespace RageLib.GtaVI.Scripting
 
     private Expr Var(bool arg, int index) => new Expr((arg ? "arg" : "local") + index.ToString(CultureInfo.InvariantCulture));
 
+    /// <summary>Whether <paramref name="text"/> refers to <paramref name="name"/> as a whole operand (local2, not local20).</summary>
+    private static bool Mentions(string text, string name)
+    {
+      int i = 0;
+      while ((i = text.IndexOf(name, i, StringComparison.Ordinal)) >= 0)
+      {
+        char b = i > 0 ? text[i - 1] : ' ';
+        int j = i + name.Length;
+        char a = j < text.Length ? text[j] : ' ';
+        // "&local2" is the address, not the value: it does not change with a store
+        if (!(char.IsLetterOrDigit(b) || b == '_' || b == '.' || b == '&') && !(char.IsLetterOrDigit(a) || a == '_')) return true;
+        i = j;
+      }
+      return false;
+    }
+
+    /// <summary>
+    /// Before "target = val" is written: values still on the stack that were computed from the old value of the
+    /// target would be read with the new one in the text (e.g. "local2 + 1" kept by a DUP of an increment, used after
+    /// "local2 = local2 + 1;"). The copy of the stored value itself becomes the target; any other such value is saved
+    /// into a temporary first.
+    /// </summary>
+    private void BeforeStore(string target, Expr val)
+    {
+      if (_stack.Count == 0 || target.Length == 0 || NoStoreFix) return;
+      Dictionary<Expr, Expr>? done = null;
+      for (int k = 0; k < _stack.Count; k++)
+      {
+        var e = _stack[k].E;
+        if (done != null && done.TryGetValue(e, out var rep)) { _stack[k] = new Slot(rep, _stack[k].Part); continue; }
+        if (!Mentions(e.T, target)) continue;
+        Expr r;
+        if (ReferenceEquals(e, val) || (e.T == val.T && e.W == val.W)) r = new Expr(target, Expr.Prim, e.W) { Ty = e.Ty };
+        else
+        {
+          string t = "t" + (_temps++).ToString(CultureInfo.InvariantCulture);
+          Emit(t + " = " + e.T + ";");
+          r = new Expr(t, Expr.Prim, e.W) { Ty = e.Ty };
+        }
+        done ??= new Dictionary<Expr, Expr>(ReferenceEqualityComparer.Instance);
+        done[e] = r;
+        _stack[k] = new Slot(r, _stack[k].Part);
+      }
+    }
+
+    private static readonly bool NoStoreFix = Environment.GetEnvironmentVariable("SPARKIV_NO_STORE_FIX") == "1";
+
     private Expr DupSafe(Slot s)
     {
       if (!s.E.Side) return s.E;
@@ -4352,6 +4399,7 @@ namespace RageLib.GtaVI.Scripting
           var val = Pop(w);
           var dst = Var(s.Kind == OpKindVI.StoreArg, idx);
           if (w == 1) Note(dst, val.Ty);
+          BeforeStore(dst.T, val);
           Emit(dst.T + " = " + val.T + ";");
           return true;
         }
@@ -4359,7 +4407,9 @@ namespace RageLib.GtaVI.Scripting
         {
           int start = Op.W(ins, 0, s.Wide), n = s.Wide == 2 ? Op.U16(ins, 2) : Op.U8(ins, 1);
           var val = Pop(n);
-          Emit(Var(s.Kind == OpKindVI.StoreArgs, start).T + (n > 1 ? "[" + n + "]" : "") + " = " + val.T + ";");
+          var first = Var(s.Kind == OpKindVI.StoreArgs, start);
+          for (int k = 0; k < n; k++) BeforeStore(Var(s.Kind == OpKindVI.StoreArgs, start + k).T, val);
+          Emit(first.T + (n > 1 ? "[" + n + "]" : "") + " = " + val.T + ";");
           return true;
         }
         case OpKindVI.ArgAddr: case OpKindVI.LocalAddr:
@@ -4369,6 +4419,7 @@ namespace RageLib.GtaVI.Scripting
         {
           var name = Var(false, Op.U8(ins, 0));
           var val = Pop(w);
+          BeforeStore(name.T, val);
           Emit(name.T + " = " + val.T + ";");
           name.W = w;
           Push(name);
@@ -4435,7 +4486,9 @@ namespace RageLib.GtaVI.Scripting
         {
           var v = Pop(w);
           var p = Pop();
-          Emit(Access(p, Op.W(ins, 0, s.Wide) + s.Base, s.Size) + " = " + v.T + ";");
+          string tgt = Access(p, Op.W(ins, 0, s.Wide) + s.Base, s.Size);
+          BeforeStore(tgt, v);
+          Emit(tgt + " = " + v.T + ";");
           return true;
         }
         case OpKindVI.StoreFieldN:
@@ -4443,7 +4496,9 @@ namespace RageLib.GtaVI.Scripting
           int size = s.Wide == 2 ? Op.U16(ins, 2) : Op.U8(ins, 1);
           var v = Pop(Op.Slots(size));
           var p = Pop();
-          Emit(Access(p, Op.W(ins, 0, s.Wide) + s.Base, 0) + " = " + v.T + ";  // " + Hex(size) + " bytes");
+          string tgt = Access(p, Op.W(ins, 0, s.Wide) + s.Base, 0);
+          BeforeStore(tgt, v);
+          Emit(tgt + " = " + v.T + ";  // " + Hex(size) + " bytes");
           return true;
         }
         case OpKindVI.StoreFieldSlots:
@@ -4451,7 +4506,9 @@ namespace RageLib.GtaVI.Scripting
           int n = Op.U8(ins, 1);
           var v = Pop(n);
           var p = Pop();
-          Emit(Access(p, Op.U8(ins, 0) + s.Base, 0) + " = " + v.T + ";  // " + n + (s.Size == 4 ? " x 32-bit" : " x 64-bit"));
+          string tgt = Access(p, Op.U8(ins, 0) + s.Base, 0);
+          BeforeStore(tgt, v);
+          Emit(tgt + " = " + v.T + ";  // " + n + (s.Size == 4 ? " x 32-bit" : " x 64-bit"));
           return true;
         }
         case OpKindVI.StackExtract: case OpKindVI.StackExtractN:
@@ -4480,7 +4537,9 @@ namespace RageLib.GtaVI.Scripting
         {
           var v = Pop();
           var p = Pop();
-          Emit(Deref(p, 1).T + " = " + v.T + ";");
+          string tgt = Deref(p, 1).T;
+          BeforeStore(tgt, v);
+          Emit(tgt + " = " + v.T + ";");
           return true;
         }
         case OpKindVI.Binary:
@@ -4675,7 +4734,7 @@ namespace RageLib.GtaVI.Scripting
           _d.ResolvedEffect(ins, out int pop, out int push);
           if (s.Kind == OpKindVI.StaticAddr) Push(new Expr("&" + g, Expr.Unary));
           else if (s.Kind == OpKindVI.StaticLoad || s.Kind == OpKindVI.StaticLoadN) Push(new Expr(g, Expr.Prim, Math.Max(1, push)));
-          else Emit(g + " = " + Pop(Math.Max(1, pop)).T + ";");
+          else { var v = Pop(Math.Max(1, pop)); BeforeStore(g, v); Emit(g + " = " + v.T + ";"); }
           return true;
         }
         case OpKindVI.GlobalLoad: case OpKindVI.GlobalLoadN: case OpKindVI.GlobalAddr: case OpKindVI.GlobalStoreN:
@@ -4684,7 +4743,7 @@ namespace RageLib.GtaVI.Scripting
           if (s.Kind == OpKindVI.GlobalAddr) Push(new Expr("&" + g, Expr.Unary));
           else if (s.Kind == OpKindVI.GlobalLoad) Push(new Expr(g, Expr.Prim, w));
           else if (s.Kind == OpKindVI.GlobalLoadN) Push(new Expr(g, Expr.Prim, Op.Slots(Op.U16(ins, 5))));
-          else Emit(g + " = " + Pop(Op.Slots(Op.U16(ins, 5))).T + ";");
+          else { var v = Pop(Op.Slots(Op.U16(ins, 5))); BeforeStore(g, v); Emit(g + " = " + v.T + ";"); }
           return true;
         }
         case OpKindVI.AllocTemp:
