@@ -1245,6 +1245,7 @@ namespace RageLib.GtaVI.Scripting
             if (TailDuplicate(lines)) any = true;
           }
           for (int round = 0; round < 8 && IfGotos(lines); round++) any = true;
+          if (hasGoto && Environment.GetEnvironmentVariable("SPARKIV_NO_DO_AT_LABEL") != "1" && DoWhileAtLabel(lines)) any = true;
           if (hasGoto && BottomTestedLoops(lines)) any = true;
           if (hasGoto && LoopJumps(lines)) any = true;
           if (hasGoto)
@@ -3181,6 +3182,47 @@ namespace RageLib.GtaVI.Scripting
         }
         if (word == null) continue;
         lines[i] = t.Substring(0, gp) + word + t.Substring(gp + ("goto " + label + ";").Length);
+        changed = true;
+      }
+      return changed;
+    }
+
+    /// <summary>
+    /// A do-while that starts at a label other jumps reach too (the generic sort helper's
+    /// "while (cmp(keys[++left], pivot) &lt; 0);" inside its outer loop):
+    ///   B: S1; ...; if (cond) goto B;   ->   B: do { S1; ... } while (cond);
+    /// S1 are plain statements at the label's level (no labels, jumps or blocks). Entering at B still runs the body
+    /// first, so the other jumps to B keep their meaning; the outer loop can then be built around it.
+    /// Returns true if anything changed.
+    /// </summary>
+    private static bool DoWhileAtLabel(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      bool changed = false;
+      for (int i = 0; i + 2 < lines.Count; i++)
+      {
+        var bm = LabelLine.Match(lines[i]);
+        if (!bm.Success) continue;
+        string b = bm.Groups[1].Value;
+        int ind = Ind(lines[i]) + 2;
+        int j = i + 1;
+        while (j < lines.Count && Ind(lines[j]) == ind)
+        {
+          string t = lines[j].Trim();
+          if (t.Length == 0 || t.StartsWith("if (", StringComparison.Ordinal) || t.Contains("goto ") || t.StartsWith("return", StringComparison.Ordinal) ||
+              t == "{" || t == "}" || t.StartsWith("//", StringComparison.Ordinal) || !t.EndsWith(";", StringComparison.Ordinal) ||
+              t == "break;" || t == "continue;" || LabelLine.IsMatch(lines[j])) break;
+          j++;
+        }
+        if (j == i + 1 || j >= lines.Count || Ind(lines[j]) != ind) continue;
+        var tm = System.Text.RegularExpressions.Regex.Match(lines[j], @"^\s*if \((.*)\) goto " + b + ";$");
+        if (!tm.Success) continue;
+        string pad = new string(' ', ind);
+        var repl = new List<string> { pad + "do", pad + "{" };
+        for (int k = i + 1; k < j; k++) repl.Add("    " + lines[k]);
+        repl.Add(pad + "} while (" + tm.Groups[1].Value + ");");
+        lines.RemoveRange(i + 1, j - i);
+        lines.InsertRange(i + 1, repl);
         changed = true;
       }
       return changed;

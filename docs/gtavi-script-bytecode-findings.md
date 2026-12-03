@@ -273,6 +273,12 @@ VM model:
     return size came from such a tail are now `void` (e.g. `scriptbase.func_7826`). The main script has 3,066
     functions, the count OpenVI-CE shows as well. `SPARKIV_NO_ENTERLESS_FUNCTIONS=1` turns it off.
 
+16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
+    `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
+    then structures. This is the generic sort helper every script carries (`while (left < right) { while
+    (cmp(keys[++left], pivot) < 0); … }`). Story scripts: gotos 78,254 → 68,748, labels 32,324 → 25,197, 98.1 % of the
+    functions without goto; same called functions with the value passes off. `SPARKIV_NO_DO_AT_LABEL=1` turns it off.
+
 15. **Values kept across a store (2026-12-04, a correctness fix).** A value left on the stack (by DUP, or pushed
     before) was printed as its expression even after a store had changed a variable in it. `PUSH_LOCAL_2; INC; DUP;
     STORE_LOCAL_2; ARRAY_LOAD` printed `local2 = local2 + 1; … arg0[local2 + 1]` (one element too far, in the generic

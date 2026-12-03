@@ -36,9 +36,9 @@ the libraries they import from the same folder, and reports:
 
 The exit code is 1 when a check finds a problem. `--dump` writes the decompiled scripts.
 
-State on 2026-12-03 (745 Xbox story scripts): 16.05 M lines (with type declarations), 571,381 functions (97.7 % without goto),
-78,250 gotos, 32,323 labels, 1,482 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
-415 lines after a jump left).
+State on 2026-12-04 (745 Xbox story scripts): 16.05 M lines (with type declarations), 571,381 functions (98.1 % without goto),
+68,748 gotos, 25,197 labels, 1,482 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
+414 lines after a jump left).
 
 ```
 DecompilerCheck underflows <folder> <exe>     where the "?" come from (instruction, inferred effect before it)
@@ -46,5 +46,5 @@ DecompilerCheck opcode <folder> <exe> <n>     operands of an opcode and what fol
 ```
 
 Environment switches for comparisons: `SPARKIV_NO_GOTO_PASSES`, `SPARKIV_NO_VALUE_PASSES`, `SPARKIV_NO_BLOCK_BREAKS`,
-`SPARKIV_NO_READABILITY`, `SPARKIV_NO_LOCAL_NAMES`, `SPARKIV_NO_ENTERLESS_FUNCTIONS`, `SPARKIV_NO_TYPES` (`=1` turns
-the passes off).
+`SPARKIV_NO_READABILITY`, `SPARKIV_NO_LOCAL_NAMES`, `SPARKIV_NO_ENTERLESS_FUNCTIONS`, `SPARKIV_NO_TYPES`,
+`SPARKIV_NO_STORE_FIX`, `SPARKIV_NO_DO_AT_LABEL` (`=1` turns the passes off).
