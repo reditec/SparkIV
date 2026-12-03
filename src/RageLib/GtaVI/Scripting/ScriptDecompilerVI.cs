@@ -925,6 +925,9 @@ namespace RageLib.GtaVI.Scripting
     public int P;
     public int W = 1;
     public bool Side;
+    /// <summary>Value type when an opcode says it: i / u / l / L / f / d (int, uint, int64, uint64, float, double),
+    /// b (comparison result), '?' unknown. Used for the local and argument declarations.</summary>
+    public char Ty = '?';
     /// <summary>Comparison parts for negation (op, left, right) or null.</summary>
     public string? CmpOp, CmpL, CmpR;
 
@@ -979,6 +982,69 @@ namespace RageLib.GtaVI.Scripting
 
     public FunctionWriter(Decompiler d, FunctionVI f) { _d = d; _f = f; }
 
+    /// <summary>Type evidence per plain variable (local&lt;n&gt; / arg&lt;n&gt;) from typed opcodes and stores.</summary>
+    private readonly Dictionary<string, HashSet<char>> _types = new Dictionary<string, HashSet<char>>(StringComparer.Ordinal);
+    private static readonly System.Text.RegularExpressions.Regex PlainVar =
+      new System.Text.RegularExpressions.Regex(@"^(local|arg)\d+$");
+
+    private void Note(Expr e, char t)
+    {
+      if (t == '?' || t == 'v' || e.W != 1 || !PlainVar.IsMatch(e.T)) return;
+      if (!_types.TryGetValue(e.T, out var set)) _types[e.T] = set = new HashSet<char>();
+      set.Add(t);
+    }
+
+    /// <summary>One C type for a variable when its evidence agrees (int/uint merge to int, int64/uint64 to int64).</summary>
+    private string? TypeOf(string v)
+    {
+      if (!_types.TryGetValue(v, out var set) || set.Count == 0) return null;
+      var norm = new HashSet<char>(set.Select(c => c == 'u' ? 'i' : c == 'L' ? 'l' : c));
+      if (norm.Count != 1) return null;
+      // int64 is left out: object references and handles are compared with 0 as 64-bit values as well
+      return norm.First() switch { 'i' => "int", 'f' => "float", 'd' => "double", 'b' => "bool", _ => null };
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Ident =
+      new System.Text.RegularExpressions.Regex(@"\b[A-Za-z_][A-Za-z0-9_]*\b");
+
+    /// <summary>
+    /// Declarations of the locals whose type the opcodes give, written at the top of the body (after the text passes,
+    /// so a local renamed by them, e.g. coords80 for local80, is declared under its final name).
+    /// </summary>
+    private string Declare(string before, string after)
+    {
+      if (Environment.GetEnvironmentVariable("SPARKIV_NO_TYPES") == "1") return after;
+      var byType = new SortedDictionary<string, List<string>>(StringComparer.Ordinal);
+      var locals = _types.Keys.Where(k => k.StartsWith("local", StringComparison.Ordinal) && TypeOf(k) != null).ToList();
+      if (locals.Count == 0) return after;
+      var inAfter = new HashSet<string>(Ident.Matches(after).Select(m => m.Value), StringComparer.Ordinal);
+      var inBefore = new HashSet<string>(Ident.Matches(before).Select(m => m.Value), StringComparer.Ordinal);
+      // identifiers the text passes made (renamed locals keep their number: coords80 for local80)
+      var renamed = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+      foreach (var x in inAfter)
+      {
+        if (inBefore.Contains(x) || x.StartsWith("arg", StringComparison.Ordinal) || x.StartsWith("local", StringComparison.Ordinal)) continue;
+        int k = x.Length; while (k > 0 && char.IsDigit(x[k - 1])) k--;
+        if (k == 0 || k == x.Length || !char.IsLower(x[0])) continue;
+        string num = x.Substring(k);
+        if (!renamed.TryGetValue(num, out var l)) renamed[num] = l = new List<string>();
+        l.Add(x);
+      }
+      foreach (var v in locals.OrderBy(k => int.Parse(k.Substring(5), CultureInfo.InvariantCulture)))
+      {
+        string t = TypeOf(v)!, n = v.Substring(5), name;
+        if (inAfter.Contains(v)) name = v;
+        else if (renamed.TryGetValue(n, out var c) && c.Count == 1) name = c[0];
+        else continue;
+        if (!byType.TryGetValue(t, out var list)) byType[t] = list = new List<string>();
+        list.Add(name);
+      }
+      if (byType.Count == 0) return after;
+      var sb = new StringBuilder();
+      foreach (var kv in byType) sb.Append("    ").Append(kv.Key).Append(' ').Append(string.Join(", ", kv.Value)).Append(";\n");
+      return sb.Append('\n').Append(after).ToString();
+    }
+
     public void Write(StringBuilder sb)
     {
       Translate();
@@ -991,10 +1057,12 @@ namespace RageLib.GtaVI.Scripting
       sb.Append("// ").Append(_f.Name).Append(" @ ").Append(_f.Offset.ToString("X6", CultureInfo.InvariantCulture));
       sb.Append('\n');
       sb.Append(ret).Append(' ').Append(_f.Name).Append('(');
+      bool noTypes = Environment.GetEnvironmentVariable("SPARKIV_NO_TYPES") == "1";
       for (int i = 0; i < _f.Args; i++)
       {
         sb.Append(i == 0 ? "" : ", ");
-        if (types[i] != null) sb.Append(types[i]).Append(' ');
+        string? t = types[i] ?? (noTypes ? null : TypeOf("arg" + i));
+        if (t != null) sb.Append(t).Append(' ');
         sb.Append(names[i] ?? "arg" + i);
       }
       sb.Append(")\n{\n");
@@ -1007,7 +1075,7 @@ namespace RageLib.GtaVI.Scripting
           int i = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture);
           return i < names.Length && names[i] != null ? names[i]! : m.Value;
         });
-      sb.Append(InlineTemps(text));
+      sb.Append(Declare(text, InlineTemps(text)));
       sb.Append("}\n\n");
     }
 
@@ -4280,7 +4348,9 @@ namespace RageLib.GtaVI.Scripting
         {
           int idx = s.Index >= 0 ? (int)s.Index : Op.W(ins, 0, s.Wide);
           var val = Pop(w);
-          Emit(Var(s.Kind == OpKindVI.StoreArg, idx).T + " = " + val.T + ";");
+          var dst = Var(s.Kind == OpKindVI.StoreArg, idx);
+          if (w == 1) Note(dst, val.Ty);
+          Emit(dst.T + " = " + val.T + ";");
           return true;
         }
         case OpKindVI.StoreArgs: case OpKindVI.StoreLocals:
@@ -4417,7 +4487,8 @@ namespace RageLib.GtaVI.Scripting
           var b = Pop(vw); var a = Pop(vw);
           int p = s.Sym switch { "*" or "/" or "%" => Expr.Mul, "+" or "-" => Expr.Add, "<<" or ">>" => Expr.Shift, "&" => Expr.BAnd, "^" => Expr.BXor, "|" => Expr.BOr, _ => Expr.Add };
           if (vw == 1 && CombineKey(a, s.Sym, b) is string key) { Push(new Expr(key, Expr.Prim, 1, a.Side || b.Side)); return true; }
-          Push(new Expr(Expr.Wrap(a, p) + " " + s.Sym + " " + Expr.Wrap(b, p + 1), p, vw, a.Side || b.Side));
+          if (vw == 1) { Note(a, s.Type); Note(b, s.Type); }
+          Push(new Expr(Expr.Wrap(a, p) + " " + s.Sym + " " + Expr.Wrap(b, p + 1), p, vw, a.Side || b.Side) { Ty = vw == 1 ? s.Type : '?' });
           return true;
         }
         case OpKindVI.Unary:
@@ -4430,9 +4501,11 @@ namespace RageLib.GtaVI.Scripting
         }
         case OpKindVI.Compare:
         {
-          if (s.Pop == 1) { var a = Pop(); Push(Cmp(a, "!=", new Expr("0"))); return true; }
+          if (s.Pop == 1) { var a = Pop(); var c1 = Cmp(a, "!=", new Expr("0")); c1.Ty = 'b'; Push(c1); return true; }
           var b2 = Pop(); var a2 = Pop();
-          Push(Cmp(a2, s.Sym, b2));
+          Note(a2, s.Type); Note(b2, s.Type);
+          var c2 = Cmp(a2, s.Sym, b2); c2.Ty = 'b';
+          Push(c2);
           return true;
         }
         case OpKindVI.Func:
@@ -4480,6 +4553,7 @@ namespace RageLib.GtaVI.Scripting
         case OpKindVI.JumpCmp:
         {
           var b = Pop(); var a = Pop();
+          Note(a, s.Type); Note(b, s.Type);
           var c = Cmp(a, s.Sym, b);
           int t = ScriptDecompilerVI.JumpTarget(ins);
           Spill(t, ins.Offset + ins.Length);
@@ -4743,7 +4817,7 @@ namespace RageLib.GtaVI.Scripting
       switch (s.Sym)
       {
         case "imm": Push(new Expr(s.Index.ToString(CultureInfo.InvariantCulture), s.Index < 0 ? Expr.Unary : Expr.Prim)); break;
-        case "f1": Push(new Expr("1.0f")); break;
+        case "f1": Push(new Expr("1.0f") { Ty = 'f' }); break;
         case "u8": Push(new Expr(Hex(Op.U8(ins, 0)))); break;
         case "u32": Push(new Expr(U32Literal(Op.U32(ins, 0)))); break;
         case "f32":
@@ -4751,7 +4825,7 @@ namespace RageLib.GtaVI.Scripting
           // PUSH_F32 also loads type handles (ldtoken): a denormal bit pattern is a type id, not a float
           uint v = Op.U32(ins, 0);
           if ((v & 0x7F800000) == 0 && (v & 0x007FFFFF) != 0) Push(new Expr("typeof(" + TypeName(v) + ")"));
-          else Push(new Expr(FloatLiteral(v)));
+          else Push(new Expr(FloatLiteral(v)) { Ty = 'f' });
           break;
         }
         case "u64": Push(new Expr(U64Literal(Op.U64(ins, 0)))); break;

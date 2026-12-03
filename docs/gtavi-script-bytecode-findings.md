@@ -271,6 +271,16 @@ VM model:
     return size came from such a tail are now `void` (e.g. `scriptbase.func_7826`). The main script has 3,066
     functions, the count OpenVI-CE shows as well. `SPARKIV_NO_ENTERLESS_FUNCTIONS=1` turns it off.
 
+14. Types of locals and arguments (2026-12-03). Typed opcodes give the type of their operands: arithmetic, comparisons
+    and compare-jumps exist per type (int, uint, int64, uint64, float, double), float constants are PUSH_F32 / PUSH_F1,
+    and a comparison result is a bool. Every plain local or argument collects that evidence (as an operand, or as the
+    target of a store); when it agrees, the local is declared at the top of the function (`float local16;`,
+    `int local1, local3;`, also under a name a text pass gave it, e.g. `float entitySpeed39`) and the argument gets
+    its type in the signature. int/uint merge to int; int64 is not declared, because object references and handles
+    are compared with 0 as 64-bit values too. Main script: 490 declaration lines (float 163, int 318, bool 9), 44
+    signatures with typed arguments; story scripts unchanged otherwise (gotos, labels, stack slots, checks).
+    `SPARKIV_NO_TYPES=1` turns it off.
+
    **Fixed 2026-12-03:** in 9 functions a case of a switch that could not be structured jumps to the head of the
    loop around it (`case 0: case 9: goto L_04BC33;` in 00250 func_2194). Building the loop removed that label but
    kept the jump; such cases now print `continue;` (a jump to the loop exit stays a `goto`, since `break` would leave
