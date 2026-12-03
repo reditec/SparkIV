@@ -4711,8 +4711,8 @@ namespace RageLib.GtaVI.Scripting
           case GotoN g: into[g.Target] = (into.TryGetValue(g.Target, out int a) ? a : 0) + 1; break;
           case CondN c: into[c.Target] = (into.TryGetValue(c.Target, out int b) ? b : 0) + 1; break;
           case SwitchN s:
-            foreach (var cs in s.Cases) into[cs.target] = (into.TryGetValue(cs.target, out int x) ? x : 0) + 1;
-            into[s.Default] = (into.TryGetValue(s.Default, out int y) ? y : 0) + 1;
+            foreach (var cs in s.Cases) if (cs.target >= 0) into[cs.target] = (into.TryGetValue(cs.target, out int x) ? x : 0) + 1;
+            if (s.Default >= 0) into[s.Default] = (into.TryGetValue(s.Default, out int y) ? y : 0) + 1;
             break;
           case IfN i: CountRefs(i.Then, into, defined); if (i.Else != null) CountRefs(i.Else, into, defined); break;
           case LoopN lp: CountRefs(lp.Body, into, defined); break;
@@ -4950,9 +4950,13 @@ namespace RageLib.GtaVI.Scripting
       {
         if (n is JumpOutN) return true;
         if (n is IfN f && (HasJumpOut(f.Then) || (f.Else != null && HasJumpOut(f.Else)))) return true;
+        if (n is SwitchN s && (s.Default == ContinueTarget || s.Cases.Any(c => c.target == ContinueTarget))) return true;
       }
       return false;
     }
+
+    /// <summary>Case target of an unstructured switch that continues the enclosing loop (printed as "continue;").</summary>
+    private const int ContinueTarget = -2;
 
     private void ReplaceJumps(List<Node> body, int top, int exit)
     {
@@ -4960,6 +4964,13 @@ namespace RageLib.GtaVI.Scripting
       {
         switch (body[i])
         {
+          // a case that jumps to the loop head: "case 0: continue;" (a break would bind to the switch, so jumps to
+          // the exit stay gotos)
+          case SwitchN s when top >= 0 && (s.Default == top || s.Cases.Any(c => c.target == top)):
+            for (int k = 0; k < s.Cases.Count; k++)
+              if (s.Cases[k].target == top) { s.Cases[k] = (s.Cases[k].value, ContinueTarget); Unref(top); }
+            if (s.Default == top) { s.Default = ContinueTarget; Unref(top); }
+            break;
           case GotoN g when g.Target == top: body[i] = new JumpOutN(false); Unref(top); break;
           case GotoN g when exit >= 0 && g.Target == exit: body[i] = new JumpOutN(true); Unref(exit); break;
           case CondN c when c.Target == top: body[i] = new IfN(c.Jump, new List<Node> { new JumpOutN(false) }, null); Unref(top); break;
@@ -4992,9 +5003,10 @@ namespace RageLib.GtaVI.Scripting
             {
               sb.Append(ind).Append("    ");
               foreach (var c in grp) sb.Append("case ").Append(c.value).Append(": ");
-              sb.Append("goto ").Append(L(grp.Key)).Append(";\n");
+              sb.Append(grp.Key == ContinueTarget ? "continue;\n" : "goto " + L(grp.Key) + ";\n");
             }
-            sb.Append(ind).Append("    default: goto ").Append(L(s.Default)).Append(";\n").Append(ind).Append("}\n");
+            sb.Append(ind).Append("    default: ").Append(s.Default == ContinueTarget ? "continue;" : "goto " + L(s.Default) + ";")
+              .Append('\n').Append(ind).Append("}\n");
             break;
           case IfN f:
             sb.Append(ind).Append("if (").Append(f.Cond).Append(")\n").Append(ind).Append("{\n");

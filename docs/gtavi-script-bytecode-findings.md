@@ -257,9 +257,10 @@ VM model:
     passes and handle the rest systematically; not done yet. `tools/DecompilerCheck` (cases + whole-script checks) is
     the safety net for it.
 
-   **Known issue (older than these passes):** in 9 functions a switch case jumps to a loop's continue point
-   (`case 0: case 9: goto L_04BC33;` in 00250 func_2194). The structuring phase removes that label but prints the
-   jump instead of `continue;`. A structural check is in the scratch tooling (`decvalid.py`). `SPARKIV_NO_GOTO_PASSES=1` turns the
+   **Fixed 2026-12-03:** in 9 functions a case of a switch that could not be structured jumps to the head of the
+   loop around it (`case 0: case 9: goto L_04BC33;` in 00250 func_2194). Building the loop removed that label but
+   kept the jump; such cases now print `continue;` (a jump to the loop exit stays a `goto`, since `break` would leave
+   the switch). DecompilerCheck now counts no jumps to missing labels. `SPARKIV_NO_GOTO_PASSES=1` turns the
    passes off for comparison. The largest script (shared, 3.2 M instructions) takes 29 s instead of 22.7 s. Functions
    without jumps only get the cheap nested-if merge.
 

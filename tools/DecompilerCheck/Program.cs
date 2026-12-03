@@ -166,7 +166,7 @@ static class Program
             Directory.CreateDirectory(dump);
             foreach (var kv in texts) File.WriteAllText(Path.Combine(dump, kv.Key + ".c"), kv.Value);
         }
-        int problems = stats.MissingLabels > 9 || stats.DanglingElse > 0 || stats.StrayBreaks > 0 || stats.Unbalanced > 0 || stats.Errors > 0 ? 1 : 0;
+        int problems = stats.MissingLabels > 0 || stats.DanglingElse > 0 || stats.StrayBreaks > 0 || stats.Unbalanced > 0 || stats.Errors > 0 ? 1 : 0;
         if (compare)
         {
             // the same with the merged-value passes off: those passes only move and copy code, so every function must
@@ -247,7 +247,7 @@ static class Program
     {
         Console.WriteLine($"{what}: {s.Lines:N0} lines, {s.Functions:N0} functions ({100.0 * (s.Functions - s.FunctionsWithGoto) / Math.Max(1, s.Functions):F1} % without goto), " +
                           $"{s.Gotos:N0} gotos, {s.Labels:N0} labels, {s.Underflows:N0} unresolved stack slots, {s.FailedFunctions} failed functions, {s.Errors} errors");
-        Console.WriteLine($"  checks: gotos to missing labels {s.MissingLabels} (known: 9), else without if {s.DanglingElse}, " +
+        Console.WriteLine($"  checks: gotos to missing labels {s.MissingLabels}, else without if {s.DanglingElse}, " +
                           $"break outside loop/switch {s.StrayBreaks}, unbalanced functions {s.Unbalanced}, lines after a jump {s.DeadAfterJump}");
     }
 

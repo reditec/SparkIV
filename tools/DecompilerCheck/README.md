@@ -29,15 +29,16 @@ the libraries they import from the same folder, and reports:
 
 * lines, functions, the share of functions without `goto`, gotos, labels, unresolved stack slots (`?`), functions
   that failed;
-* structural checks: jumps to labels that do not exist (9 known, older than the text passes), `else` without its
+* structural checks: jumps to labels that do not exist, `else` without its
   `if`, `break` outside a loop or switch, unbalanced braces, statements right after a jump in the same block;
 * `--compare`: everything again with the merged-value passes off. Those passes only move and copy code, so every
   function must call the same functions both ways.
 
-The exit code is 1 when a check finds more than the known problems. `--dump` writes the decompiled scripts.
+The exit code is 1 when a check finds a problem. `--dump` writes the decompiled scripts.
 
-State on 2026-11-30, evening (745 Xbox story scripts): 15.83 M lines, 569,543 functions (97.7 % without goto),
-78,286 gotos, 32,340 labels, 2,194 unresolved stack slots, no failures; checks clean (415 lines after a jump left).
+State on 2026-12-03 (745 Xbox story scripts): 15.83 M lines, 569,543 functions (97.7 % without goto),
+78,277 gotos, 32,340 labels, 2,194 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
+415 lines after a jump left).
 
 ```
 DecompilerCheck underflows <folder> <exe>     where the "?" come from (instruction, inferred effect before it)
