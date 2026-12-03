@@ -257,6 +257,16 @@ VM model:
     passes and handle the rest systematically; not done yet. `tools/DecompilerCheck` (cases + whole-script checks) is
     the safety net for it.
 
+13. Functions without ENTER (2026-12-03). The compiler leaves out ENTER when a function has no arguments and no
+    extra locals. Such functions are called only from other programs (story000 calls into shared, gamemodes,
+    shared.story000; e.g. shared 0x329141 = `return { .d_0 = { .d_0 = 0xD96F2B85 } };`), so splitting at ENTER and
+    at the program's own call targets glued them to the function before them as "unreachable" code. Code that follows
+    a return or an unconditional jump, that does not start with a jump or a return and that no jump or switch case
+    enters or leaves is now a function of its own, named `func_0x<offset>` (the numbers of the other functions stay).
+    Story scripts: +1,838 functions, unresolved stack slots 2,194 → 1,482, gotos 78,277 → 78,276; functions whose
+    return size came from such a tail are now `void` (e.g. `scriptbase.func_7826`). The main script has 3,066
+    functions, the count OpenVI-CE shows as well. `SPARKIV_NO_ENTERLESS_FUNCTIONS=1` turns it off.
+
    **Fixed 2026-12-03:** in 9 functions a case of a switch that could not be structured jumps to the head of the
    loop around it (`case 0: case 9: goto L_04BC33;` in 00250 func_2194). Building the loop removed that label but
    kept the jump; such cases now print `continue;` (a jump to the loop exit stays a `goto`, since `break` would leave

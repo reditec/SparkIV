@@ -176,7 +176,7 @@ namespace RageLib.GtaVI.Scripting
       // functions reached through vtables (story scripts usually carry no method tables of their own)
       var virt = types.VirtualImplementations(program.CodeLength).Where(kv => enters.Contains(kv.Key) && !impl.ContainsKey(kv.Key))
                       .ToDictionary(kv => kv.Key, kv => kv.Value);
-      var funcs = Functions(list, impl.Keys.Concat(virt.Keys).ToList());
+      var funcs = Functions(list, impl.Keys.Concat(virt.Keys).ToList(), program);
       var used = new HashSet<string>(StringComparer.Ordinal);
       foreach (var f in funcs)
       {
@@ -205,8 +205,14 @@ namespace RageLib.GtaVI.Scripting
       return funcs;
     }
 
-    /// <summary>Functions (split at ENTER, call targets and <paramref name="extraStarts"/>) of a decoded instruction list.</summary>
-    public static List<FunctionVI> Functions(List<InstructionVI> list, ICollection<int>? extraStarts = null)
+    /// <summary>
+    /// Functions (split at ENTER, call targets and <paramref name="extraStarts"/>) of a decoded instruction list. With
+    /// <paramref name="program"/> (for the switch tables) also at code that follows a return or an unconditional jump
+    /// and that no jump or switch case reaches: it can only be entered by a call, so it is a function without ENTER
+    /// (no arguments, no extra locals). Such functions are called from other programs (e.g. story000 into shared);
+    /// they are named func_0x&lt;offset&gt; so that the numbering of the others stays the same.
+    /// </summary>
+    public static List<FunctionVI> Functions(List<InstructionVI> list, ICollection<int>? extraStarts = null, ScriptProgramVI? program = null)
     {
       // functions start at ENTER and at every direct call target
       var callTargets = new HashSet<int>();
@@ -219,17 +225,69 @@ namespace RageLib.GtaVI.Scripting
         else if (kind == OpKindVI.FuncRef && Op.U8(ins, 0) == 0)
           callTargets.Add(Op.S32(ins, 1));   // delegate targets are functions too
       }
+      var noEnter = new HashSet<int>();
+      if (program != null && Environment.GetEnvironmentVariable("SPARKIV_NO_ENTERLESS_FUNCTIONS") != "1")
+      {
+        // jumps and switch cases as (source index, target offset)
+        var edges = new List<(int from, int to)>();
+        var reached = new HashSet<int>();
+        for (int i = 0; i < list.Count; i++)
+        {
+          int t = JumpTarget(list[i]);
+          if (t >= 0) { edges.Add((i, t)); reached.Add(t); }
+          if (OpcodesVI.Spec[list[i].Opcode].Kind == OpKindVI.Switch)
+            foreach (var c in SwitchCases(program, list[i])) { edges.Add((i, c.target)); reached.Add(c.target); }
+        }
+        var indexAt = new Dictionary<int, int>(list.Count);
+        for (int i = 0; i < list.Count; i++) indexAt[list[i].Offset] = i;
+        var cand = new SortedSet<int>();     // instruction indices
+        for (int i = 1; i < list.Count; i++)
+        {
+          var pk = OpcodesVI.Spec[list[i - 1].Opcode].Kind;
+          if (pk != OpKindVI.Return && pk != OpKindVI.Jump) continue;
+          var k0 = OpcodesVI.Spec[list[i].Opcode].Kind;
+          int off = list[i].Offset;
+          // dead jumps and returns after a return are not functions
+          if (k0 == OpKindVI.Enter || k0 == OpKindVI.Jump || k0 == OpKindVI.Return || callTargets.Contains(off) || reached.Contains(off)) continue;
+          cand.Add(i);
+        }
+        // a candidate's code (up to the next function start) must not be entered by a jump from outside it
+        var fixedStarts = new List<int>();
+        for (int i = 0; i < list.Count; i++)
+          if (i == 0 || OpcodesVI.Spec[list[i].Opcode].Kind == OpKindVI.Enter || callTargets.Contains(list[i].Offset)) fixedStarts.Add(i);
+        for (bool changed = true; changed && cand.Count > 0;)
+        {
+          changed = false;
+          var starts = fixedStarts.Concat(cand).Distinct().OrderBy(x => x).ToArray();
+          var bad = new HashSet<int>();
+          int Region(int idx) { int r = Array.BinarySearch(starts, idx); return r < 0 ? ~r - 1 : r; }
+          foreach (var (from, to) in edges)
+          {
+            if (!indexAt.TryGetValue(to, out int ti)) continue;
+            int rt = Region(ti), rf = Region(from);
+            if (rt == rf) continue;
+            // a jump into a candidate from elsewhere, or out of a candidate into other code: not a function of its own
+            if (rt >= 0 && cand.Contains(starts[rt])) bad.Add(starts[rt]);
+            if (rf >= 0 && cand.Contains(starts[rf])) bad.Add(starts[rf]);
+          }
+          if (bad.Count > 0) { cand.ExceptWith(bad); changed = true; }
+        }
+        foreach (int i in cand) noEnter.Add(list[i].Offset);
+      }
       var funcs = new List<FunctionVI>();
+      int numbered = 0;
       for (int i = 0; i < list.Count; i++)
       {
         var k = OpcodesVI.Spec[list[i].Opcode].Kind;
-        if (k != OpKindVI.Enter && i != 0 && !callTargets.Contains(list[i].Offset)) continue;
+        bool bare = noEnter.Contains(list[i].Offset);
+        if (k != OpKindVI.Enter && i != 0 && !callTargets.Contains(list[i].Offset) && !bare) continue;
         if (funcs.Count > 0) funcs[^1].End = i;
         var ins = list[i];
         int args = 0;
         if (k == OpKindVI.Enter)
           args = ins.Opcode == 398 ? Op.U8(ins, 0) : Op.U8(ins, 0) >> 4;
-        funcs.Add(new FunctionVI { Index = funcs.Count, First = i, Offset = ins.Offset, Args = args, Name = "func_" + funcs.Count });
+        string name = bare ? "func_0x" + ins.Offset.ToString("X", CultureInfo.InvariantCulture) : "func_" + numbered++;
+        funcs.Add(new FunctionVI { Index = funcs.Count, First = i, Offset = ins.Offset, Args = args, Name = name });
       }
       if (funcs.Count > 0) funcs[^1].End = list.Count;
       foreach (var f in funcs)
