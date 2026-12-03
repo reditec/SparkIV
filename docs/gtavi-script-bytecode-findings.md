@@ -254,6 +254,8 @@ VM model:
     - **Empty then-blocks**: `if (c) { } else { X }` → `if (!c) { X }`, also with an `else if` chain after it.
     - **Statements after a jump** in the same block go (5,631 → 415 such lines; labels, case labels, comments and
       nested blocks end the search).
+    - **Dead epilogues** (2026-12-03): an "// unreachable" block holding only gotos, `return;` or `return ?;` goes,
+      and so does a lone marker before the block's end (story scripts: gotos 78,276 → 78,250, 3,858 lines less).
     - **Copies nobody reads**: `local27 = arg0->q_8;` goes when the value has no call or assignment in it and the
       local is not part of a larger value (`local26[2]`, `local26.m_8`, `&local26`).
 

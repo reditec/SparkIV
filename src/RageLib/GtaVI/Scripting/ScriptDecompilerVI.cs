@@ -3319,21 +3319,23 @@ namespace RageLib.GtaVI.Scripting
     }
 
     /// <summary>
-    /// Drops unreachable blocks that hold nothing but jumps ("// unreachable" then "goto L;" lines up to the next
-    /// label or the end of the block): the compiler's leftovers after a return. Unreachable blocks with other
-    /// statements stay, in case the flow analysis missed a way in. Returns true if anything was removed.
+    /// Drops unreachable blocks that hold nothing but jumps and empty returns ("// unreachable" then "goto L;",
+    /// "return;" or "return ?;" lines up to the next label or the end of the block): the compiler's leftovers after a
+    /// return. A marker with nothing after it before the block's end or a label goes too. Unreachable blocks with
+    /// other statements stay, in case the flow analysis missed a way in. Returns true if anything was removed.
     /// </summary>
     private static bool DropDeadJumps(List<string> lines)
     {
       static int Ind(string l) => l.Length - l.TrimStart().Length;
+      static bool Dead(string t) => t.StartsWith("goto L_", StringComparison.Ordinal) || t == "return;" ||
+                                    System.Text.RegularExpressions.Regex.IsMatch(t, @"^return \?(, \?)*;$");
       bool changed = false;
       for (int i = 0; i < lines.Count; i++)
       {
         if (lines[i].Trim() != "// unreachable") continue;
         int ind = Ind(lines[i]);
         int j = i + 1;
-        while (j < lines.Count && lines[j].Trim().StartsWith("goto L_", StringComparison.Ordinal) && Ind(lines[j]) == ind) j++;
-        if (j == i + 1) continue;
+        while (j < lines.Count && Dead(lines[j].Trim()) && Ind(lines[j]) == ind) j++;
         bool atEnd = j >= lines.Count || LabelLine.IsMatch(lines[j]) || (lines[j].Trim() == "}" && Ind(lines[j]) < ind) ||
                      lines[j].Trim() == "// unreachable";
         if (!atEnd) continue;
