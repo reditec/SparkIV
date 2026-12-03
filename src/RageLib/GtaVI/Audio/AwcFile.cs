@@ -286,8 +286,10 @@ namespace RageLib.GtaVI.Audio
         if (format is AwcChunk fc)
         {
           var (samples, rate, codec, channels) = ReadFormatChunk(data, fc);
-          // A "mono" Opus stream whose packets are stereo: the header counts the samples of both channels.
-          if (codec == AwcCodec.Opus && channels <= 1 && dataChunk is AwcChunk odc && IsStereoOpusPacket(data, odc.Offset))
+          // An Opus stream whose packets are stereo counts the samples of both channels in its header, whether the
+          // header says 1 or 2 channels (checked on every audio pack, up to 60 banks each: header = 2 x the packets'
+          // samples, e.g. Core.Score's stereo tracks; short tracks come out a little under 2 because of the padding).
+          if (codec == AwcCodec.Opus && dataChunk is AwcChunk odc && IsStereoOpusPacket(data, odc.Offset))
           {
             channels = 2;
             samples /= 2;
