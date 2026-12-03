@@ -232,6 +232,37 @@ namespace SparkIV.WinUI.Viewers
       : Name + ": " + Stream.CodecName + " can't be played yet (export the stored data).";
   }
 
+  /// <summary>
+  /// Mono music channels of one GTA VI music stream that together form one surround track: their names give the
+  /// speakers (SLO_MO_BED_FRONT_L, _FRONT_R, _LOW_END, _REAR_L, _REAR_R is a 4.1 mix). The .awc itself stores
+  /// them as equally long channels of the same interleaved blocks, without a speaker layout.
+  /// </summary>
+  internal sealed class AwcSurroundTrack : IAudioTrack
+  {
+    public AwcSurroundTrack(string name, IReadOnlyList<AwcStream> channels, IReadOnlyList<int> speakers)
+    {
+      Name = name;
+      Channels = channels;
+      Speakers = speakers;
+      ChannelMask = speakers.Aggregate(0, (m, s) => m | s);
+    }
+
+    public string Name { get; }
+    public IReadOnlyList<AwcStream> Channels { get; }
+    /// <summary>The speaker of each channel (WAVE_FORMAT_EXTENSIBLE bits), in channel order.</summary>
+    public IReadOnlyList<int> Speakers { get; }
+    public int ChannelMask { get; }
+
+    public RageLib.Common.NameConfidence NameConfidence =>
+      Channels.Select(c => string.IsNullOrEmpty(c.KnownName) ? RageLib.Common.NameConfidence.Sure : c.NameConfidence)
+              .OrderByDescending(c => (int)c).First();  // the least sure channel name
+    public TimeSpan Length => TimeSpan.FromSeconds(Math.Max(0, Channels.Min(c => c.DurationSeconds)));
+    public int SamplesPerSecond => Channels[0].EffectiveSampleRate;
+    public int ChannelCount => Channels.Count;
+    public string LayoutName => RageLib.Audio.Playback.Speakers.LayoutName(ChannelMask);
+    public string? NotPlayable => Channels.Select(c => new AwcTrack(c).NotPlayable).FirstOrDefault(n => n != null);
+  }
+
   /// <summary>A GTA VI audio wave container: its streams decode (Opus, PCM) to PCM that is played from memory.</summary>
   internal sealed class AwcBank : IAudioBank
   {
@@ -239,6 +270,7 @@ namespace SparkIV.WinUI.Viewers
     private readonly byte[] _data;
     private readonly PcmBufferPlayer _player = new PcmBufferPlayer();
     private readonly Dictionary<AwcStream, AwcDecodedAudio> _decoded = new Dictionary<AwcStream, AwcDecodedAudio>();
+    private bool _downmix = true;
 
     public AwcBank(AwcFile awc, byte[] data)
     {
@@ -246,15 +278,60 @@ namespace SparkIV.WinUI.Viewers
       _data = data;
     }
 
+    /// <summary>
+    /// Music channels of the same interleaved stream whose names end in speaker words (_FRONT_L, _REAR_R, _LOW_END,
+    /// _LEFT, _RIGHT ...) and share the rest of the name: each such set with a left and a right channel.
+    /// </summary>
+    private List<AwcSurroundTrack> FindSurroundTracks()
+    {
+      var result = new List<AwcSurroundTrack>();
+      foreach (var source in _awc.Streams.Where(s => s.IsStreamed).GroupBy(s => s.DataOffset))
+      {
+        var sets = new Dictionary<string, List<(AwcStream stream, int speaker)>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var s in source.OrderBy(s => s.MusicChannel))
+        {
+          if (string.IsNullOrEmpty(s.KnownName) || s.Channels != 1) continue;
+          int speaker = Speakers.FromName(s.KnownName, out string baseName);
+          if (speaker == 0) continue;
+          if (!sets.TryGetValue(baseName, out var set)) sets[baseName] = set = new List<(AwcStream, int)>();
+          if (set.All(x => x.speaker != speaker)) set.Add((s, speaker));
+        }
+        foreach (var (baseName, set) in sets)
+        {
+          if (set.Count < 2 || set.All(x => x.speaker != Speakers.FrontLeft) || set.All(x => x.speaker != Speakers.FrontRight)) continue;
+          if (set.Select(x => x.stream.EffectiveSampleRate).Distinct().Count() != 1) continue;
+          var ordered = set.OrderBy(x => x.speaker).ToList();  // WAV channel order is the order of the speaker bits
+          result.Add(new AwcSurroundTrack(baseName, ordered.Select(x => x.stream).ToList(), ordered.Select(x => x.speaker).ToList()));
+        }
+      }
+      return result;
+    }
+
     public List<AudioTrackGroup> BuildGroups()
     {
       // The multichannel "source" stream is the raw block-interleaved container; its channels stand for it.
       bool hasChannels = _awc.Streams.Any(s => s.IsStreamed);
+      var groups = new List<AudioTrackGroup>();
+      var grouped = new HashSet<AwcStream>();
+      foreach (var surround in FindSurroundTracks())
+      {
+        var group = new AudioTrackGroup(surround.Name + "  –  " + surround.LayoutName + ", stored as " + surround.ChannelCount +
+                                        " channels of one music stream", isMultichannel: true);
+        group.Add(new AudioTrackRow(surround, surround.LayoutName + " (" + surround.ChannelCount + " × Mono)", AudioRowKind.Multichannel));
+        for (int i = 0; i < surround.ChannelCount; i++)
+        {
+          var channel = surround.Channels[i];
+          group.Add(new AudioTrackRow(new AwcTrack(channel), "Mono (" + Speakers.Name(surround.Speakers[i]) + ")  ·  " + channel.CodecName,
+                                      AudioRowKind.Member));
+          grouped.Add(channel);
+        }
+        groups.Add(group);
+      }
       var music = new AudioTrackGroup("Music channels", isMultichannel: false);
       var sounds = new AudioTrackGroup(hasChannels ? "Streams" : "Tracks", isMultichannel: false);
       foreach (var s in _awc.Streams)
       {
-        if (s.IsMultichannelSource && hasChannels)
+        if (s.IsMultichannelSource && hasChannels || grouped.Contains(s))
         {
           continue;
         }
@@ -262,7 +339,31 @@ namespace SparkIV.WinUI.Viewers
         var row = new AudioTrackRow(track, track.LayoutName + "  ·  " + s.CodecName, AudioRowKind.Mono);
         (s.IsStreamed ? music : sounds).Add(row);
       }
-      return new[] { music, sounds }.Where(g => g.Count > 0).ToList();
+      groups.AddRange(new[] { music, sounds }.Where(g => g.Count > 0));
+      return groups;
+    }
+
+    /// <summary>One channel as PCM: music decoded while it plays, other sounds decoded whole (and kept).</summary>
+    private IPcmStream OpenChannel(AwcStream stream)
+    {
+      var pcm = AwcDecoder.OpenStream(stream, _data);
+      if (pcm != null) return pcm;
+      AwcDecodedAudio? audio;
+      lock (_decoded)
+      {
+        if (!_decoded.TryGetValue(stream, out audio))
+        {
+          _decoded[stream] = audio = AwcDecoder.Decode(stream, _data);
+        }
+      }
+      return new MemoryPcmStream(audio.Pcm, audio.Channels, audio.SampleRate);
+    }
+
+    /// <summary>A surround track's channels interleaved, or mixed down to stereo.</summary>
+    private IPcmStream OpenSurround(AwcSurroundTrack track, bool downmix)
+    {
+      IPcmStream pcm = new InterleavedPcmStream(track.Channels.Select(OpenChannel).ToList());
+      return downmix && track.ChannelCount > 2 ? new StereoDownmixPcmStream(pcm, track.Speakers) : pcm;
     }
 
     public bool SupportsMultichannelExport => false;
@@ -272,11 +373,20 @@ namespace SparkIV.WinUI.Viewers
 
     public async Task LoadAsync(IAudioTrack track)
     {
-      var stream = ((AwcTrack)track).Stream;
       if (track.NotPlayable != null)
       {
         throw new NotSupportedException(track.NotPlayable);
       }
+      if (track is AwcSurroundTrack surround)
+      {
+        bool downmix = _downmix;
+        var mixed = await Task.Run(() => OpenSurround(surround, downmix));
+        _player.Stop();
+        _player.Load(mixed, mixed.Channels > 2 ? surround.ChannelMask : 0);
+        Track = track;
+        return;
+      }
+      var stream = ((AwcTrack)track).Stream;
       // Music is decoded while it plays (an hour-long track starts at once); short sounds are decoded whole.
       var pcm = await Task.Run(() => AwcDecoder.OpenStream(stream, _data));
       if (pcm != null)
@@ -315,15 +425,44 @@ namespace SparkIV.WinUI.Viewers
     public bool HasEnded => _player.HasEnded;
     public bool Looped { set => _player.Looped = value; }
     public float Volume { set => _player.Volume = value; }
-    public bool Downmix { set { } }  // At most two channels are played.
+    /// <summary>
+    /// Surround tracks: mix down to stereo, or send every channel to its own speaker. A track that is loaded is
+    /// opened again in the new form, at the same position.
+    /// </summary>
+    public bool Downmix
+    {
+      set
+      {
+        if (_downmix == value) return;
+        _downmix = value;
+        if (Track is not AwcSurroundTrack surround) return;
+        bool playing = _player.IsPlaying, paused = _player.IsPaused;
+        var position = _player.Position;
+        var mixed = OpenSurround(surround, value);
+        _player.Load(mixed, mixed.Channels > 2 ? surround.ChannelMask : 0);
+        _player.Seek(position);
+        if (playing || paused)
+        {
+          _player.Play();
+          if (paused) _player.Pause();
+        }
+      }
+    }
 
     public void ExportWave(IAudioTrack track, Stream output)
     {
-      var stream = ((AwcTrack)track).Stream;
       if (track.NotPlayable != null)
       {
         throw new NotSupportedException(track.NotPlayable);
       }
+      if (track is AwcSurroundTrack surround)
+      {
+        // All channels in one WAV, each with its speaker (WAVE_FORMAT_EXTENSIBLE).
+        Services.AwcWaveExport.WriteWav(output, OpenSurround(surround, downmix: false),
+                                        AwcDecoder.IsSeamlessLoop(surround.Channels[0], _data), surround.ChannelMask);
+        return;
+      }
+      var stream = ((AwcTrack)track).Stream;
       // Music is written while it is decoded, a piece at a time (not all of it in memory first).
       var pcm = AwcDecoder.OpenStream(stream, _data);
       if (pcm == null)

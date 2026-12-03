@@ -124,13 +124,15 @@ namespace SparkIV.WinUI.Services
     /// repeat the track without a gap, as the game does. The audio itself is the same either way; simple players
     /// ignore the chunk and start every repeat from silence, which clicks on music that ends mid-wave.
     /// </summary>
-    public static void WriteWav(Stream stream, IPcmStream pcm, bool loop = false)
+    public static void WriteWav(Stream stream, IPcmStream pcm, bool loop = false, int channelMask = 0)
     {
       int channels = pcm.Channels;
       long dataBytes = pcm.Frames * channels * 2;
       const int SmplSize = 36 + 24;        // sampler header + one loop
       loop = loop && pcm.Frames > 1 && pcm.Frames <= uint.MaxValue;
-      int extra = loop ? 8 + SmplSize : 0;
+      // More than two channels: WAVE_FORMAT_EXTENSIBLE, so players know which speaker each channel is for.
+      bool extensible = channels > 2 && channelMask != 0;
+      int extra = (loop ? 8 + SmplSize : 0) + (extensible ? 24 : 0);
       if (dataBytes > uint.MaxValue - 36 - extra)
       {
         throw new NotSupportedException("The track is too long for a WAV file (more than 4 GB).");
@@ -141,13 +143,20 @@ namespace SparkIV.WinUI.Services
       w.Write((uint)(36 + extra + dataBytes));
       w.Write(0x45564157);                 // "WAVE"
       w.Write(0x20746D66);                 // "fmt "
-      w.Write(16);
-      w.Write((short)1);                   // PCM
+      w.Write(extensible ? 40 : 16);
+      w.Write(extensible ? unchecked((short)0xFFFE) : (short)1);  // WAVE_FORMAT_EXTENSIBLE or PCM
       w.Write((short)channels);
       w.Write(rate);
       w.Write(rate * channels * 2);        // byte rate
       w.Write((short)(channels * 2));      // block align
       w.Write((short)16);                  // bits per sample
+      if (extensible)
+      {
+        w.Write((short)22);                // extension size
+        w.Write((short)16);                // valid bits per sample
+        w.Write(channelMask);              // speakers, in channel order
+        w.Write(new Guid("00000001-0000-0010-8000-00aa00389b71").ToByteArray());  // KSDATAFORMAT_SUBTYPE_PCM
+      }
       if (loop)
       {
         w.Write(0x6C706D73);               // "smpl"

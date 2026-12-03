@@ -435,7 +435,7 @@ namespace SparkIV.WinUI.Viewers
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PlayButton, playing ? "Pause" : "Play");
       }
 
-      DownmixButton.IsEnabled = track != null && track.ChannelCount > 2 && _bank is IvaudBank;
+      DownmixButton.IsEnabled = track != null && track.ChannelCount > 2 && (_bank is IvaudBank || track is AwcSurroundTrack);
       if (_busyNote != null)
       {
         NowPlaying.Text = _busyNote;

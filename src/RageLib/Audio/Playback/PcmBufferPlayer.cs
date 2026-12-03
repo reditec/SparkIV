@@ -24,7 +24,8 @@ using System.Runtime.InteropServices;
 
 namespace RageLib.Audio.Playback
 {
-  /// <summary>Plays 16-bit PCM (1 or 2 channels) from a buffer or a stream that is decoded while it plays.</summary>
+  /// <summary>Plays 16-bit PCM from a buffer or a stream that is decoded while it plays; more than two channels go to
+  /// the speakers of their channel mask.</summary>
   public sealed class PcmBufferPlayer : IDisposable
   {
     private const int FramesPerBuffer = 4096;
@@ -32,6 +33,7 @@ namespace RageLib.Audio.Playback
 
     private IPcmStream _source;
     private int _channels = 1;
+    private int _channelMask;
     private int _rate;
     private long _totalFrames;
 
@@ -50,11 +52,18 @@ namespace RageLib.Audio.Playback
     public void Load(short[] pcm, int channels, int sampleRate) => Load(new MemoryPcmStream(pcm, channels, sampleRate));
 
     /// <summary>Loads a stream to play; it is read while it plays. Stops any current playback.</summary>
-    public void Load(IPcmStream source)
+    public void Load(IPcmStream source) => Load(source, 0);
+
+    /// <summary>
+    /// Loads a stream to play; with more than two channels, <paramref name="channelMask"/> (WAVE_FORMAT_EXTENSIBLE
+    /// speaker bits, see <see cref="Speakers"/>) says which speaker each channel goes to.
+    /// </summary>
+    public void Load(IPcmStream source, int channelMask)
     {
       Stop();
       _source = source ?? new MemoryPcmStream(null, 1, 48000);
       _channels = Math.Max(1, _source.Channels);
+      _channelMask = _channels > 2 ? channelMask : 0;
       _rate = _source.SampleRate > 0 ? _source.SampleRate : 48000;
       _totalFrames = Math.Max(0, _source.Frames);
       _format = new WaveFormat(_rate, 16, _channels);
@@ -172,7 +181,7 @@ namespace RageLib.Audio.Playback
       _fillFrame = _startFrame;
       _source.Seek(_startFrame);
       _paused = false;
-      _player = new WaveOutPlayer(-1, _format, FramesPerBuffer * _format.nBlockAlign, BufferCount, Filler);
+      _player = new WaveOutPlayer(-1, _format, _channelMask, FramesPerBuffer * _format.nBlockAlign, BufferCount, Filler);
     }
 
     public void Pause()

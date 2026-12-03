@@ -788,6 +788,7 @@ hash	kind	text	status	sources	evidence	uses	note
 02d7e473	literal	ws_desum_stowed_cap_c1_2	guess	openvice	hash32	1	method:file-name
 02d8232d	literal	ie_frwyc_v1_race_idle_bj	guess	openvice	hash32	1	method:file-name
 02d8c25b	literal	ie_hauwh_corpse_succreact	guess	openvice	hash32	3	method:file-name
+02db0c0d	literal	core.streams_ci_up_piano_ig6_song_06_p1	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 02dbb276	literal	ie_fwypr_p_return_no_truck	guess	openvice	hash32	2	method:file-name
 02de82db	literal	csc_drt_final_tnt_r	guess	openvice	hash32	2	method:file-name
 02deaaaf	literal	ie_fmhe_ge_wen_shots	guess	openvice	hash32	2	method:file-name
@@ -4164,6 +4165,7 @@ hash	kind	text	status	sources	evidence	uses	note
 0f05c90e	literal	ag_sur_gen_announce14	guess	openvice	hash32	3	method:file-name
 0f0755d9	literal	int_priso_lu_remindmattia2	guess	openvice	hash32	3	method:file-name
 0f075ab5	literal	ie_atmcr_v2_ilo_threat_2_j	guess	openvice	hash32	1	method:file-name
+0f079819	literal	core.streams_mission_complete_csc_trh_strand_complete	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 0f082bc9	literal	imp	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 0f086880	literal	lxrhm	confirmed	sparkiv	hash32,game:archives	9	method:game-corpus
 0f08a12b	literal	con_show_welcome_nt_med	guess	openvice	hash32	1	method:file-name
@@ -4201,6 +4203,7 @@ hash	kind	text	status	sources	evidence	uses	note
 0f299172	literal	ci_up_sinkhol_idle_post_info4	guess	openvice	hash32	4	method:file-name
 0f2a7089	literal	ie_vinfl_vehicle_move	guess	openvice	hash32	2	method:file-name
 0f2c32bb	literal	int_priso_mcs5_contact_converse	confirmed	openvice,sparkiv	hash32,game:file-name	1	method:game-corpus
+0f2d8425	literal	core.streams_ci_up_piano_ig1_song_01_p1	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 0f2e73a5	literal	ci_up_clrega_ilo2_s_tntr_j	guess	openvice	hash32	1	method:file-name
 0f2f00f1	literal	ho_par_holpo_wnt_onbeach_3	guess	openvice	hash32	2	method:file-name
 0f32a174	literal	mny_car_choose_call_out	guess	openvice	hash32	2	method:file-name
@@ -4297,6 +4300,7 @@ hash	kind	text	status	sources	evidence	uses	note
 0f7eb1f3	literal	air_scope_conv_rem_1	guess	openvice	hash32	3	method:file-name
 0f7eb557	literal	cts_steve	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	34	method:game-corpus
 0f7ffb1a	literal	ci_up_bbnshp_v6_talk_1	guess	openvice	hash32	7	method:file-name
+0f82bb54	literal	core.streams_mission_complete_css_ufo_long_01	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 0f836224	literal	con_showau	confirmed	openvice,sparkiv	hash32,game:file-name	2	method:game-corpus
 0f844840	literal	csc_drt_final/csc_drt_final_j_to_fac_gps	confirmed	openvice	hash32,game:file-name	5	method:file-name
 0f849047	literal	css_surcrd_hey_again_j	guess	openvice	hash32	1	method:file-name
@@ -4872,6 +4876,7 @@ hash	kind	text	status	sources	evidence	uses	note
 117a36c3	literal	lock	confirmed	sparkiv	hash32,game:archives	7	method:game-corpus
 117a4a8c	literal	css_surcrd_oncam_defhold	guess	openvice	hash32	4	method:file-name
 117afc80	literal	ie_bdcs_v2_ig1_pacing3	guess	openvice	hash32	2	method:file-name
+117dd34e	literal	core.streams_ci_up_piano_ig4_song_04_p1_a	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 117e55b1	literal	ci_up_piano_v2_bar_taunt_j	guess	openvice	hash32	3	method:file-name
 117e9b75	literal	ie_duit_leave_farm	guess	openvice	hash32	2	method:file-name
 117f12ba	literal	ci_up_msfmm_outro_talk	guess	openvice	hash32	4	method:file-name
@@ -5478,6 +5483,7 @@ hash	kind	text	status	sources	evidence	uses	note
 137c7b62	literal	ie_hauwh_demon_gun2b_j	guess	openvice	hash32	1	method:file-name
 137d52d9	literal	ptfr_c4_sel_mny_party01_l	guess	openvice	hash32	1	method:file-name
 137da1c4	literal	mny_hotel_mcs1_hotel_arrival	confirmed	openvice,sparkiv	hash32,game:file-name	3	method:game-corpus
+137e226c	literal	core.streams_mission_complete_kg_daddy_02	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 137e9769	literal	city_urban	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 138075cd	literal	ie_atmfc_mug_start_b	guess	openvice	hash32	4	method:file-name
 13831928	literal	ci_up_spipra_close	guess	openvice	hash32	1	method:file-name
@@ -6524,6 +6530,7 @@ hash	kind	text	status	sources	evidence	uses	note
 17519dd6	literal	csc_trh_plane_find_ship	guess	openvice	hash32	3	method:file-name
 1752cf1f	literal	box	confirmed	sparkiv	hash32,game:exe,game:archives	18	method:game-corpus
 17548ba1	literal	scriptlayout/coastguardstealhelis	confirmed	openvice	hash32,game:file-name	1	method:file-name
+17548ec9	literal	core.streams_respawnos_om_mmv4_bcp	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 17555a2d	literal	vr_tmc_dj_weather_good10	guess	openvice	hash32	1	method:file-name
 17556434	literal	csc_mlm_wrhs_mcs2_li_ceo1	guess	openvice	hash32	5	method:file-name
 17556f2b	literal	ban_final_ram_law_combat1	guess	openvice	hash32	7	method:file-name
@@ -6615,6 +6622,7 @@ hash	kind	text	status	sources	evidence	uses	note
 17a80094	literal	skel_r_ear02	likely	sparkiv	hash32	2	method:pattern
 17aa09e2	literal	mtl_mont_secure_hostage_bl	guess	openvice	hash32	3	method:file-name
 17aa2004	literal	mny_car_sales_rep_wnt7	guess	openvice	hash32	5	method:file-name
+17ae2aad	literal	core.streams_j_mission_complete_f_ah_prep_md	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 17af8757	literal	puzzbwrb_ilo4_l	guess	openvice	hash32	2	method:file-name
 17b0b0a9	literal	cmp_ccart_bdy_discover_bj	guess	openvice	hash32	3	method:file-name
 17b17bf8	literal	bison1800	confirmed	openvice,sparkiv	hash32,game:exe,game:archives,game:file-name	5	method:game-corpus
@@ -8671,6 +8679,7 @@ hash	kind	text	status	sources	evidence	uses	note
 1f555ae4	literal	ie_bshu_rob_to_player	guess	openvice	hash32	3	method:file-name
 1f564b15	literal	ie_frwyc_v1_w_respn1_bj	guess	openvice	hash32	2	method:file-name
 1f56a5d0	literal	ie_qqtrk_v2_choke	guess	openvice	hash32	5	method:file-name
+1f56aada	literal	core.streams_mission_complete_csc_eco	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 1f56b8ab	literal	scripted@interactive_events@ie_emvdl@vehicle_recordings@alley	confirmed	openvice	hash32,game:file-name	1	method:file-name
 1f5833a0	literal	scriptlayout/shootingrange_griffinmultistall	confirmed	openvice	hash32,game:file-name	1	method:file-name
 1f59a390	literal	mny_kidnp_gustavo_mourn_m	guess	openvice	hash32	5	method:file-name
@@ -9642,6 +9651,7 @@ hash	kind	text	status	sources	evidence	uses	note
 22dff57e	literal	scripted@story@ban_final@bank_heist_lobby_police_intro@bank_heist_lobby_police_intro_00	confirmed	openvice	hash32,game:file-name	2	method:file-name
 22e15fa9	literal	ci_up_hcinte_driver_remind	guess	openvice	hash32	2	method:file-name
 22e19ffe	literal	ie_qqtrk_v1_decline_pos_l	guess	openvice	hash32	2	method:file-name
+22e28e20	literal	core.streams_puzzbwhsp_hotel_swimming_pool	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 22e32640	literal	ie_slap_m_greet_m_alt	guess	openvice	hash32	1	method:file-name
 22e6b585	literal	clb_steal_steal_car_remind	guess	openvice	hash32	4	method:file-name
 22e79025	literal	ie_atmfb	confirmed	openvice,sparkiv	hash32,game:file-name	1	method:game-corpus
@@ -9737,6 +9747,7 @@ hash	kind	text	status	sources	evidence	uses	note
 23350c31	literal	ie_hopoa_s4s_defuse_res1	guess	openvice	hash32	6	method:file-name
 2335c2a8	literal	cti_mech_good_id_bj	guess	openvice	hash32	2	method:file-name
 23394e02	literal	ptfr_chat_car_sculpture_01	guess	openvice	hash32	1	method:file-name
+233957bf	literal	core.streams_j_mission_complete_f_bh_finale_wf	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 233966e7	literal	scripted@story@air_beach@ig4_shootout_starts@ig4_shootout_starts_lucia_action	confirmed	openvice	hash32,game:file-name	5	method:file-name
 233973d6	literal	ie_bdcw_escortquit_j	guess	openvice	hash32	2	method:file-name
 233b21fc	literal	scripted@contact_missions@com_kbos_clean@ig6_coke	confirmed	openvice	hash32,game:archives,game:file-name	2	method:file-name
@@ -11211,6 +11222,7 @@ hash	kind	text	status	sources	evidence	uses	note
 287cc2d2	literal	ie_stick_kolt_melee	guess	openvice	hash32	3	method:file-name
 287cf7ab	literal	ie_eland_gangprovoke_l	guess	openvice	hash32	4	method:file-name
 287e2ec1	literal	rob_veh_evaded_wanted2	guess	openvice	hash32	3	method:file-name
+288072ca	literal	core.streams_mission_complete_css_miscl	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 288358fd	literal	vr_pfr_vc_sv_dnf_j_to_l	guess	openvice	hash32	3	method:file-name
 28838803	literal	flow_s000_calnews1_pfr	guess	openvice	hash32	1	method:file-name
 2883a3c2	literal	ptfr_chat_longtime_01_bl	guess	openvice	hash32	1	method:file-name
@@ -11661,6 +11673,7 @@ hash	kind	text	status	sources	evidence	uses	note
 2a24de4b	literal	mny_car_timeout	guess	openvice	hash32	3	method:file-name
 2a254b42	literal	scriptlayout/circlesofhellhouse	confirmed	openvice	hash32,game:file-name	1	method:file-name
 2a26ed58	literal	ie_sticc_ucrim_run_threat	guess	openvice	hash32	2	method:file-name
+2a28c6fd	literal	core.streams_mission_complete_eerie_09	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 2a291d57	literal	ie_targp_wager_posresp2	guess	openvice	hash32	1	method:file-name
 2a29aaa9	literal	ie_lgtow_jack_pass_a	guess	openvice	hash32	1	method:file-name
 2a2a3f1a	literal	ie_ufos_v3_exit1	guess	openvice	hash32	2	method:file-name
@@ -11693,6 +11706,7 @@ hash	kind	text	status	sources	evidence	uses	note
 2a4afdd3	literal	mny_hotel_startdrive_l	guess	openvice	hash32	1	method:file-name
 2a4b0c7a	literal	ie_targp/ie_targp_nearcon_04	confirmed	openvice	hash32,game:file-name	3	method:file-name
 2a4b4217	literal	com_kbos_radr_truck_dmg_f	guess	openvice	hash32	7	method:file-name
+2a4c0038	literal	core.streams_respawnos_om_mmv1_bcp	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 2a4c1dda	literal	ie_htfsh_notice_wth2	guess	openvice	hash32	1	method:file-name
 2a4cd6be	literal	con_cubn_got_job	guess	openvice	hash32	1	method:file-name
 2a4e4947	literal	ie_beinf_p_aim_off_1	guess	openvice	hash32	3	method:file-name
@@ -11815,6 +11829,7 @@ hash	kind	text	status	sources	evidence	uses	note
 2abec1aa	literal	rb_r_wrist03	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 2abfcfb2	literal	ie_bkglf_oldman_1_ilo_r_2	guess	openvice	hash32	6	method:file-name
 2ac128b2	literal	cti_snth_ltcc_threat_1_r	guess	openvice	hash32	2	method:file-name
+2ac29b1e	literal	timelapse_end_mp	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry; entry of busted_sounds / wasted_sounds / the sleep set
 2ac48a56	literal	int_plnsh_fta_banter2	guess	openvice	hash32	4	method:file-name
 2ac54438	literal	ie_bprfd_follow_ply_neg_j	guess	openvice	hash32	2	method:file-name
 2ac5f5d2	literal	ie_gangi_provoke_f_j	guess	openvice	hash32	3	method:file-name
@@ -13903,6 +13918,7 @@ hash	kind	text	status	sources	evidence	uses	note
 321ecf6a	literal	birdie	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 321fa17e	literal	mny_party_el_backup	guess	openvice	hash32	4	method:file-name
 32200202	literal	ie_copsc_s4s_c1_cha_que_l	guess	openvice	hash32	3	method:file-name
+32200e8a	literal	core.streams_mission_complete_love_task	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 32213392	literal	com_oldf_clot_andy_lngr_3	guess	openvice	hash32	3	method:file-name
 32214722	literal	lying	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	6	method:game-corpus
 32234147	literal	clb_video_return_lost_them	guess	openvice	hash32	6	method:file-name
@@ -15019,6 +15035,7 @@ hash	kind	text	status	sources	evidence	uses	note
 363ee2fd	literal	clb_party_leave_friend_l	guess	openvice	hash32	4	method:file-name
 363f2054	literal	rob_death_coastg_5	confirmed	openvice	hash32,game:file-name	3	method:file-name
 363ff9d8	literal	ie_ctfal_2_offerd_ftr_l	guess	openvice	hash32	1	method:file-name
+36409cc9	literal	core.streams_loading_music_as3	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 3641a7b1	literal	slottype	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 3642d912	literal	css_farmtr_honk_sv	guess	openvice	hash32	1	method:file-name
 3644ecfd	literal	ie_qqgng_v1_followed_pos_2	guess	openvice	hash32	4	method:file-name
@@ -15593,6 +15610,7 @@ hash	kind	text	status	sources	evidence	uses	note
 384f4f3a	literal	cmp_drgkp_enter_room	guess	openvice	hash32	2	method:file-name
 38527dec	literal	smuggler	confirmed	sparkiv	hash32,game:archives	11	method:game-corpus
 385314a4	literal	vehicleability_togglebonnet	confirmed	sparkiv	hash32,game:archives	9	method:game-corpus
+3853c085	literal	timelapse_bed_neutral	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry; entry of busted_sounds / wasted_sounds / the sleep set
 3854027f	literal	ie_polcc_escort_cop_trace	guess	openvice	hash32	2	method:file-name
 3854e2d1	literal	wainklocations	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 38551498	literal	ie_nkdjn_v1_long_find1	guess	openvice	hash32	2	method:file-name
@@ -17025,6 +17043,7 @@ hash	kind	text	status	sources	evidence	uses	note
 3d6cff16	literal	coyote_running	guess	sparkiv	hash32,game:audio-metadata		method:rel-object-name
 3d6d3b80	literal	ie_emmex_partner_rob_r	guess	openvice	hash32	4	method:file-name
 3d6d75bd	literal	ie_csout_clerkinjrseeplyrd	guess	openvice	hash32	4	method:file-name
+3d6f6d92	literal	core.streams_mission_complete_eerie_04	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 3d70afe5	literal	bil_pent_cranerun	confirmed	openvice	hash32,game:file-name	6	method:file-name
 3d7579a7	literal	mtl_cont_tito_shotat	guess	openvice	hash32	4	method:file-name
 3d75e6b1	literal	int_priso_dance_sax_no_spk	guess	openvice	hash32	3	method:file-name
@@ -17679,6 +17698,7 @@ hash	kind	text	status	sources	evidence	uses	note
 3f9657d5	literal	ie_frwyc_v2_talkdrv3_lw_j	guess	openvice	hash32	1	method:file-name
 3f980fc1	literal	int_chase_leaving_plane	guess	openvice	hash32	2	method:file-name
 3f98377e	literal	ie_trapf_p_holster	guess	openvice	hash32	2	method:file-name
+3f9b2b00	literal	core.streams_mission_complete_css_ufo_short_01	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 3f9be848	literal	scripted@story@clb_steal@ig6_buddy_into_elevator@ig6_buddy_into_elevator	confirmed	openvice	hash32,game:file-name	1	method:file-name
 3f9bf17a	literal	com_show_ferry_fin	guess	openvice	hash32	3	method:file-name
 3f9c749e	literal	scripted@story@int_air@airgator_doug_flee_v5@airgator_doug_flee_v5_heli_skip	confirmed	openvice	hash32,game:file-name	1	method:file-name
@@ -18161,6 +18181,7 @@ hash	kind	text	status	sources	evidence	uses	note
 413e0340	literal	air_beach_drive_to_ice_car	guess	openvice	hash32	2	method:file-name
 41406ae8	literal	ie_eland_arrived_crash	guess	openvice	hash32	13	method:file-name
 4141ac60	literal	scripted@interactive_events@ie_emvdl@vehicle_recordings@laperle_intros	confirmed	openvice	hash32,game:file-name	1	method:file-name
+4142dc5e	literal	core.streams_om_mission_complete_emo_fam_3	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 41449519	literal	scripted@contact_missions@com_oldf_clot@ig1_meet@ig1_meet_bartender	confirmed	openvice	hash32,game:file-name	1	method:file-name
 414594d6	literal	con_mech_veh_special	guess	openvice	hash32	1	method:file-name
 4145c329	literal	vr_ham_gen_cmmt_rce_ne	guess	openvice	hash32	2	method:file-name
@@ -18849,6 +18870,7 @@ hash	kind	text	status	sources	evidence	uses	note
 43b7d0a9	name	AddDouble	likely	sparkiv	hash32		method:wordlist
 43b7efb5	literal	acrtr_hub_amb_approach_l	guess	openvice	hash32	1	method:file-name
 43b834cc	literal	clb_steal_viplounge_wait	guess	openvice	hash32	3	method:file-name
+43b881c7	literal	core.streams_mission_complete_csc_mlm_strand	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 43b9effe	literal	scripted@story@int_chase@ig16_scoop_package@int_chase_ig16_stow_hook	confirmed	openvice	hash32,game:file-name	2	method:file-name
 43bcd357	literal	air_hack_evc_rcp_appr_2	guess	openvice	hash32	4	method:file-name
 43bd40f2	literal	discomotb_return_cower	guess	openvice	hash32	1	method:file-name
@@ -18967,6 +18989,7 @@ hash	kind	text	status	sources	evidence	uses	note
 441fe998	literal	minigolfshotlimit	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 44221efc	literal	to_social_media_profile_bio_screen	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 44244f53	literal	ie_crmfl_aggromajor_b	guess	openvice	hash32	1	method:file-name
+44255611	literal	core.streams_j_mission_complete_f_bh_prep_wf	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 4427e318	literal	searchwreck	likely	sparkiv	hash32	55	method:game-corpus
 44293574	name	GetFloat	likely	sparkiv	hash32		method:wordlist
 4429867d	literal	b_fire	likely	sparkiv	hash32	8	method:game-corpus
@@ -21771,6 +21794,7 @@ hash	kind	text	status	sources	evidence	uses	note
 4e10c350	literal	ie_tortr_enter_warehouse	guess	openvice	hash32	8	method:file-name
 4e1278a0	literal	com_dlr_cook_labenemcmbt2	guess	openvice	hash32	3	method:file-name
 4e13afcb	literal	ie_bdcr_camera_beefslap_b	guess	openvice	hash32	1	method:file-name
+4e156255	literal	core.streams_respawnos_om_m14v4_pos	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 4e1567cf	literal	ie_calss_ilo_enter_antag_j	guess	openvice	hash32	6	method:file-name
 4e15870e	literal	ie_qqint_v2_walk_last_l_i	guess	openvice	hash32	1	method:file-name
 4e1743f0	literal	fro_exotc_releaseme2	guess	openvice	hash32	3	method:file-name
@@ -22646,6 +22670,7 @@ hash	kind	text	status	sources	evidence	uses	note
 5155fbaa	literal	ft_up_mmrent_v1_defusec2	guess	openvice	hash32	5	method:file-name
 51569c76	literal	ie_atmcr_v1_flee	guess	openvice	hash32	6	method:file-name
 5157f69d	literal	com_kbos_cln_chase4	guess	openvice	hash32	3	method:file-name
+515851fc	literal	core.streams_mission_complete_css_farmmonsterman_02	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 51598f65	literal	css_mmgmp_give_taze	guess	openvice	hash32	2	method:file-name
 515b9d9b	literal	compounds/koltdocks/pgh_pill_dock_guard_10	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 515cdb10	literal	ie_sdliv_loc1_tigerfight3	guess	openvice	hash32	5	method:file-name
@@ -23005,6 +23030,7 @@ hash	kind	text	status	sources	evidence	uses	note
 528e2258	literal	mash	confirmed	sparkiv	hash32,game:archives	15	method:game-corpus
 528e805d	literal	ie_duist_v2_t_cop_pur_l	guess	openvice	hash32	5	method:file-name
 528f5fb4	literal	scripted@interactive_events@ie_bshu@ig2_robbery@ig2_robbery_flee	confirmed	openvice	hash32,game:file-name	2	method:file-name
+528ff27a	literal	timelapse_end	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry; entry of busted_sounds / wasted_sounds / the sleep set
 528ff9ef	literal	ie_esctm_3am_tnt_arrst_c1	guess	openvice	hash32	10	method:file-name
 52926115	literal	raidcombat	likely	sparkiv	hash32	107	method:game-corpus
 5292b98e	literal	bil_pick_enters_caf_final	guess	openvice	hash32	3	method:file-name
@@ -23021,6 +23047,7 @@ hash	kind	text	status	sources	evidence	uses	note
 529f23c8	literal	take_photo	confirmed	sparkiv	hash32,game:archives	3	method:game-corpus
 529fea18	literal	ie_cnvst_fed_taunt_f_j	guess	openvice	hash32	2	method:file-name
 52a117db	literal	csc_stu_stn06_ped2_react	guess	openvice	hash32	3	method:file-name
+52a14569	literal	core.streams_respawnos_om_ks4_neg5	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 52a25460	literal	ci_up_blfgdpr_ilo4_m_tnt_j	guess	openvice	hash32	2	method:file-name
 52a3ae3e	literal	ie_bkglf_ig2_celebrate	guess	openvice	hash32	2	method:file-name
 52a41f58	literal	ie_stinf_v1_pic_transfer_l	guess	openvice	hash32	1	method:file-name
@@ -24262,6 +24289,7 @@ hash	kind	text	status	sources	evidence	uses	note
 57360243	literal	brad	confirmed	sparkiv	hash32,game:archives	3	method:game-corpus
 57361fb7	literal	shipwreck002	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 57368d8a	literal	ie_qqgng_v2_end_pos_2_j	guess	openvice	hash32	2	method:file-name
+573719b9	literal	core.streams_mission_complete_csc_trh_bad	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 57377346	literal	slowdownspeed	likely	sparkiv	hash32	1	method:game-corpus
 5738753b	literal	ie_hhac_v1_crash_greet_j	guess	openvice	hash32	2	method:file-name
 573888bc	literal	csc_eco_finalau	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	5	method:game-corpus
@@ -25688,6 +25716,7 @@ hash	kind	text	status	sources	evidence	uses	note
 5c076fb3	literal	sfh_int_fb_bed_finale4_3_j	guess	openvice	hash32	3	method:file-name
 5c07a028	literal	vehiclepreset_cheetah2_int_billionaireskygarage_preset2	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 5c081f5d	literal	ie_cahld_give_gun43_a	guess	openvice	hash32	8	method:file-name
+5c088bd0	literal	core.streams_mission_complete_agcs_small_pos	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 5c08e697	literal	mtl_mont_cust_struggle7	guess	openvice	hash32	2	method:file-name
 5c0998ea	literal	bigsquare	confirmed	sparkiv	hash32,game:archives	5	method:game-corpus
 5c0a185e	literal	discobhsu_drink_passout_3	guess	openvice	hash32	2	method:file-name
@@ -25767,6 +25796,7 @@ hash	kind	text	status	sources	evidence	uses	note
 5c4af84a	literal	csc_stu_plane_teqsta_alt_l	guess	openvice	hash32	3	method:file-name
 5c4bd30d	literal	css_farmcw_bloodied_seller	guess	openvice	hash32	1	method:file-name
 5c4c5883	literal	group_thrown	confirmed	sparkiv	hash32,game:archives	45	method:game-corpus
+5c4d51b2	literal	core.streams_j_mission_complete_f_small_pl	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 5c4d7308	literal	ban_carte_interrog_poolsde	guess	openvice	hash32	3	method:file-name
 5c4e7061	literal	ws_desum_greet_rep_c1_1	guess	openvice	hash32	1	method:file-name
 5c4ec01d	literal	ban_final_k_1_tow	guess	openvice	hash32	10	method:file-name
@@ -26136,6 +26166,7 @@ hash	kind	text	status	sources	evidence	uses	note
 5d901d0e	literal	scv_mtlhus_v6_taunt_1_r	guess	openvice	hash32	1	method:file-name
 5d9023b6	literal	ie_beinf_p_lotion_steal	guess	openvice	hash32	2	method:file-name
 5d903272	literal	scripted@explorable_content@discoverables@discomdd@ig4_door_ped@ig4_door_ped	confirmed	openvice	hash32,game:file-name	1	method:file-name
+5d904bf4	literal	core.streams_j_mission_complete_f_small_et	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 5d93b128	literal	ptfr_chat_ocean_beach_02	guess	openvice	hash32	1	method:file-name
 5d940087	literal	ie_bprfd_escort3_l	guess	openvice	hash32	4	method:file-name
 5d95c3ed	literal	ie_hopam_s4s_provoke_l	guess	openvice	hash32	5	method:file-name
@@ -26544,6 +26575,7 @@ hash	kind	text	status	sources	evidence	uses	note
 5eeec56c	type	Collectible	confirmed	sparkiv	hash32:inverse,game:archives		method:joaat-inverse
 5eef327e	literal	watercraftdog_capricoast	confirmed	openvice	hash32,game:file-name	1	method:file-name
 5eeff881	literal	ie_rncow_v1_bad_weather	guess	openvice	hash32	3	method:file-name
+5ef18ee9	literal	timelapse_mission_end	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry; entry of busted_sounds / wasted_sounds / the sleep set
 5ef1d6ff	literal	ie_cnvst_fed_talk_s_l	guess	openvice	hash32	1	method:file-name
 5ef1f0cc	literal	discobwr_ply_move	guess	openvice	hash32	4	method:file-name
 5ef22e2b	literal	rsp_paired_bench	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
@@ -26618,6 +26650,7 @@ hash	kind	text	status	sources	evidence	uses	note
 5f3222c0	literal	ie_cacoo_ig2_familiar_propose	guess	openvice	hash32	1	method:file-name
 5f33a327	literal	mny_kidnp_mountbikes	guess	openvice	hash32	3	method:file-name
 5f33d0ea	literal	scriptlayout/clubdancerdirecting	confirmed	openvice	hash32,game:file-name	1	method:file-name
+5f3464f6	literal	core.streams_j_mission_complete_f_ah_finale_md	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 5f347217	literal	ie_polcc_spirit_react	guess	openvice	hash32	1	method:file-name
 5f35b61a	literal	ie_polcc_ilo_decline1_l	guess	openvice	hash32	2	method:file-name
 5f35be80	literal	air_hack_recp_desk_tresp_2	guess	openvice	hash32	5	method:file-name
@@ -27303,6 +27336,7 @@ hash	kind	text	status	sources	evidence	uses	note
 61b34315	literal	ie_abufo_ending_call_j	guess	openvice	hash32	3	method:file-name
 61b3fdc8	literal	int_priso/int_priso_brian_lori_to_car	confirmed	openvice	hash32,game:file-name	4	method:file-name
 61b41008	literal	ie_bdcs_v2_aggroint	guess	openvice	hash32	5	method:file-name
+61b4e8ef	literal	core.streams_ci_up_piano_ig9_song_09_p1	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 61b542f6	literal	ie_emmex_pos_talk_spar_r_m	guess	openvice	hash32	7	method:file-name
 61b592ab	literal	mtl_drive_v_spot_kolt	guess	openvice	hash32	9	method:file-name
 61b6789b	literal	ban_final_l_guard_j1	guess	openvice	hash32	6	method:file-name
@@ -28185,6 +28219,7 @@ hash	kind	text	status	sources	evidence	uses	note
 64ce67a1	literal	scr_meditation	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	3	method:game-corpus
 64cf2b06	literal	ie_gngf/s4s_johtotower	confirmed	openvice	hash32,game:file-name	1	method:file-name
 64cf34d6	literal	ban_carte_photoshoot17	guess	openvice	hash32	3	method:file-name
+64cf69c5	literal	core.streams_respawnos_om_ks4_neg4	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 64cfe121	literal	ie_cacoo_rob1_pending_2	guess	openvice	hash32	3	method:file-name
 64d080bd	literal	ie_bdcr_conv_intro2_j	guess	openvice	hash32	2	method:file-name
 64d09094	literal	ie_glocn_ilo_pretr_talk_l	guess	openvice	hash32	1	method:file-name
@@ -29629,6 +29664,7 @@ hash	kind	text	status	sources	evidence	uses	note
 69f647fc	literal	air_final_roof_explore_1a	guess	openvice	hash32	2	method:file-name
 69f6caf4	literal	vre_vc_scooter_dl	guess	openvice	hash32	1	method:file-name
 69f94bc4	literal	cmp_safeh_detect_p	guess	openvice	hash32	2	method:file-name
+69f9dec8	literal	core.streams_mission_complete_j_birch_v3	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 69fae5b5	literal	key_9	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 69fb41c6	literal	ie_atss_v1_ig3_react_jump1	guess	openvice	hash32	2	method:file-name
 69fbc5eb	literal	ci_up_hcinte_veh_r	guess	openvice	hash32	2	method:file-name
@@ -30553,6 +30589,7 @@ hash	kind	text	status	sources	evidence	uses	note
 6d3a0266	literal	phone_app_payment_details	confirmed	sparkiv	hash32,game:archives	5	method:game-corpus
 6d3a1ce5	literal	tyre	confirmed	sparkiv	hash32,game:archives	5	method:game-corpus
 6d3b1be0	literal	ptfr_c3_sel_ban_safe_j	guess	openvice	hash32	1	method:file-name
+6d3b720b	literal	core.streams_respawnos_om_mmv7_bcp	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 6d3c24f6	literal	weaponspec_sports_golf_wedge_default	confirmed	sparkiv	hash32,game:archives	14	method:game-corpus
 6d3d0065	literal	ban_explo_truk_roadblock	guess	openvice	hash32	2	method:file-name
 6d401a67	literal	scripted@story@mny_escrt@mny_escrt_ig2_drunk_ped@mny_escrt_ig2_drunk_ped	confirmed	openvice	hash32,game:file-name	1	method:file-name
@@ -31214,6 +31251,7 @@ hash	kind	text	status	sources	evidence	uses	note
 6f83a093	literal	ie_atss_v1_wpout_aa_pos_j	guess	openvice	hash32	1	method:file-name
 6f8427ad	literal	com_cbo_cbint_wait_car_1	guess	openvice	hash32	6	method:file-name
 6f857ec0	literal	ban_final_crowd_pol1_bl	guess	openvice	hash32	4	method:file-name
+6f868096	literal	core.streams_ci_up_piano_ig1_song_01_p1_w_slowmo	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 6f87337c	name	Vector2	likely	namelists,sparkiv	hash32		method:wordlist
 6f878be0	literal	drips	likely	sparkiv	hash32,game:audio-metadata		method:rel-object-name
 6f88a344	literal	int_priso_grapple_taunt2	guess	openvice	hash32	2	method:file-name
@@ -31489,6 +31527,7 @@ hash	kind	text	status	sources	evidence	uses	note
 7076a669	literal	scripted@explorable_content@drug_trip@dtlsdt@ig2_complete@ig2_complete	confirmed	openvice	hash32,game:archives,game:file-name	12	method:file-name
 70771de8	literal	ie_bnkrg_v1_ilo_defuse_j	guess	openvice	hash32	3	method:file-name
 707944de	literal	acrsr_hub_vc_post_race_resp_l	guess	openvice	hash32	1	method:file-name
+70794f9c	literal	timelapse_mission_loop	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry; entry of busted_sounds / wasted_sounds / the sleep set
 707bbb1c	literal	mh_traprearupper	confirmed	sparkiv	hash32,game:archives	20	method:game-corpus
 707bcc00	literal	com_sfh_mvfn_callout2	guess	openvice	hash32	4	method:file-name
 707bdfa9	literal	int_chase_drivetocals_reset	confirmed	openvice	hash32,game:file-name	5	method:file-name
@@ -32525,6 +32564,7 @@ hash	kind	text	status	sources	evidence	uses	note
 742720c6	literal	scripted@contact_missions@com_kbos_plndate@ig10_partner_find_phone@ig10_partner_find_phone	confirmed	openvice	hash32,game:file-name	3	method:file-name
 7428ad1c	literal	up_fridrink_toilet_talk	guess	openvice	hash32	4	method:file-name
 7428fe55	literal	bil_red_il_car_shoot_l	guess	openvice	hash32	3	method:file-name
+742c6b7e	literal	busted_sounds	likely	sparkiv	hash32,game:audio-metadata		method:rel-object-name; sound sets of the wasted / busted / sleep time-lapse music (Core.Streams respawnos_om_*)
 742cf556	literal	cti_snth_ltcc_gun_cower_info	guess	openvice	hash32	2	method:file-name
 742da9de	literal	int_priso_drunk_f_comment4	guess	openvice	hash32	2	method:file-name
 742e9dc4	literal	air_final_elim_set_karim_r	guess	openvice	hash32	2	method:file-name
@@ -32772,6 +32812,7 @@ hash	kind	text	status	sources	evidence	uses	note
 750b7060	literal	ag_sur_gen_chatter_3f	guess	openvice	hash32	2	method:file-name
 750ba2fe	literal	van	confirmed	sparkiv	hash32,game:archives	181	method:game-corpus
 750c2745	literal	fright	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
+750e0a42	literal	core.streams_respawnos_om_ks4_neg3	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 750f42e5	literal	air_beach_cops_01	guess	openvice	hash32	1	method:file-name
 75116762	literal	scripted@story@air_truck@vehicle_recordings@ambush_moto2	confirmed	openvice	hash32,game:file-name	1	method:file-name
 7512548e	literal	com_kbos_plnd_area_apprch	guess	openvice	hash32	1	method:file-name
@@ -34697,6 +34738,7 @@ hash	kind	text	status	sources	evidence	uses	note
 7c1aa6e4	literal	general_optimization_clb_video_policestation	confirmed	openvice	hash32,game:file-name	1	method:file-name
 7c1c4a13	literal	thunderstorm	confirmed	sparkiv	hash32,game:archives	31	method:game-corpus
 7c1ce2e0	literal	coa_ship_fc1_start_2	guess	openvice	hash32	5	method:file-name
+7c1db28a	literal	core.streams_respawnos_om_m14v2_pos	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 7c1dba75	literal	ie_ha_v1_new_car3	guess	openvice	hash32	2	method:file-name
 7c1ea38b	literal	ie_frwyc_v3_wave_idle1	guess	openvice	hash32	2	method:file-name
 7c200853	literal	ik_link_act_c_rm_a	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
@@ -35297,6 +35339,7 @@ hash	kind	text	status	sources	evidence	uses	note
 7e4c9b8b	literal	ie_mugms_taunt_ilo1_vctm_j	guess	openvice	hash32	3	method:file-name
 7e4cfaf5	literal	ban_rescu_hous_outd_idle_j	guess	openvice	hash32	1	method:file-name
 7e505b62	literal	ws_desum_stowed_cap_c1_0	guess	openvice	hash32	1	method:file-name
+7e52c9c1	literal	core.streams_loading_music_om_m13_v4	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 7e535dea	literal	csc_stu_fstnt_outro_2_f	guess	openvice	hash32	3	method:file-name
 7e563500	literal	ie_pvcjt_rp_unholster_l	guess	openvice	hash32	1	method:file-name
 7e567c9c	literal	bankshorefrontdowntown	confirmed	openvice	hash32,game:file-name	1	method:file-name
@@ -35905,6 +35948,7 @@ hash	kind	text	status	sources	evidence	uses	note
 806f350a	literal	ie_vrpo_ilo_accepted_negre	guess	openvice	hash32	2	method:file-name
 80718941	literal	tool_key_cloner	confirmed	sparkiv	hash32,game:archives	24	method:game-corpus
 8072d580	literal	ci_up_sinkhol_enge_talk_r	guess	openvice	hash32	4	method:file-name
+8072dbe7	literal	core.streams_respawnos_om_m14v5_bcp	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 8072dfa2	literal	sfh_int_fb_bed_scoot_2	guess	openvice	hash32	1	method:file-name
 8074b727	literal	ie_beinf_accept_1_l	guess	openvice	hash32	1	method:file-name
 8076a1ac	literal	ci_up_gholcof_outro_tnt_l	guess	openvice	hash32	1	method:file-name
@@ -36569,6 +36613,7 @@ hash	kind	text	status	sources	evidence	uses	note
 82c98b2b	literal	shipwreck003goldfuneralmask	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 82c99e2f	literal	int_air_heli_player_acted	guess	openvice	hash32	1	method:file-name
 82ca1262	literal	ie_glocn_ilo_taunt_crypt_r	guess	openvice	hash32	4	method:file-name
+82caa54f	literal	wasted_sounds	likely	sparkiv	hash32,game:audio-metadata		method:rel-object-name; sound sets of the wasted / busted / sleep time-lapse music (Core.Streams respawnos_om_*)
 82cac433	literal	tug	confirmed	sparkiv	hash32,game:exe,game:archives	2	method:game-corpus
 82cb7d3d	literal	css_ufoara_building_l	guess	openvice	hash32	2	method:file-name
 82cd2660	literal	ie_qqclb_v2_flirt_1_idle_2	guess	openvice	hash32	4	method:file-name
@@ -38173,6 +38218,7 @@ hash	kind	text	status	sources	evidence	uses	note
 8886a1e5	literal	ie_mugms_intr_ilo1_mgr	guess	openvice	hash32	1	method:file-name
 88880233	literal	mtl_drive_loit_vicki_rooma	guess	openvice	hash32	6	method:file-name
 888a6a39	literal	coa_ship_snp_rc_kill_wrkrs	guess	openvice	hash32	3	method:file-name
+888a6ec0	literal	core.streams_loading_music_om_m18_v2	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 888b6218	literal	discopsy_mk_ultra_flash	guess	openvice	hash32	5	method:file-name
 888b9ed1	literal	css_rmdpsp_ilo_steal_tlk_j	guess	openvice	hash32	1	method:file-name
 888beb3d	literal	ie_ha_v3_hospital	guess	openvice	hash32	2	method:file-name
@@ -39356,6 +39402,7 @@ hash	kind	text	status	sources	evidence	uses	note
 8cb8d307	literal	ie_brjmp_jmpresp_with2	guess	openvice	hash32	3	method:file-name
 8cb94656	literal	csc_drt_mall_buddy_j	guess	openvice	hash32	8	method:file-name
 8cbbcdb5	literal	ban_carte_wnt4_wait_l	guess	openvice	hash32	4	method:file-name
+8cbbf10b	literal	core.streams_ci_up_piano_ig2_song_02_p1	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 8cbcce48	literal	discomotb_bump	guess	openvice	hash32	2	method:file-name
 8cbd5000	literal	ie_emmob_ilo_wona_neg_l	guess	openvice	hash32	1	method:file-name
 8cbeac6a	literal	gm_u02_c_pelvis_rb	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
@@ -39384,6 +39431,7 @@ hash	kind	text	status	sources	evidence	uses	note
 8cd16e68	literal	ie_bprfd_end_a_pos_l	guess	openvice	hash32	2	method:file-name
 8cd222d3	literal	ie_cnvst_fed_talk_f_l	guess	openvice	hash32	1	method:file-name
 8cd2c263	literal	ie_qqgym_v1_followed_1	guess	openvice	hash32	3	method:file-name
+8cd3ad4a	literal	core.streams_j_mission_complete_f_task_mc	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 8cd3f3b5	literal	b_diffuse	likely	sparkiv	hash32	1	method:game-corpus
 8cd537d6	literal	ie_gange_gb_ped2_found_j	guess	openvice	hash32	2	method:file-name
 8cd59bfe	type	Doors	confirmed	openvice,sparkiv	hash32:inverse,game:archives,game:file-name		method:joaat-inverse
@@ -40071,6 +40119,7 @@ hash	kind	text	status	sources	evidence	uses	note
 8f439477	literal	scv_mtlscr_v6_no_resp_1	guess	openvice	hash32	1	method:file-name
 8f444ae0	literal	ie_atmfc_ilo_post_t_resp_l	guess	openvice	hash32	1	method:file-name
 8f450c3a	literal	ie_beinf_attract_4	guess	openvice	hash32	3	method:file-name
+8f46cdd8	literal	core.streams_mission_complete_css_farmmonsterman_01	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 8f47b706	literal	lo_air_final_lucia_pistol	confirmed	sparkiv	hash32,game:archives	4	method:game-corpus
 8f48a073	literal	ban_final_scope_nearwire	guess	openvice	hash32	5	method:file-name
 8f48b586	literal	ban_final_j_basemnt_apc_1	guess	openvice	hash32	3	method:file-name
@@ -41294,6 +41343,7 @@ hash	kind	text	status	sources	evidence	uses	note
 9373f84e	literal	int_air_ab_wife_threat	guess	openvice	hash32	4	method:file-name
 937447e4	literal	ie_qqdp_v1_end_nocash_n1_j	guess	openvice	hash32	2	method:file-name
 937508bf	literal	mtl_drive_wh_kolt_heat	guess	openvice	hash32	4	method:file-name
+93752551	literal	core.streams_mission_complete_bil_fun_new	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 9376db5c	literal	discofph_wife_ilo3_neg_j	guess	openvice	hash32	1	method:file-name
 93787d8c	literal	ie_copsc_ptt_ply_ptt3_bump	guess	openvice	hash32	8	method:file-name
 9378fdf2	literal	com_kbos_plnd_close1	guess	openvice	hash32	2	method:file-name
@@ -41336,6 +41386,7 @@ hash	kind	text	status	sources	evidence	uses	note
 9393eac1	literal	ho_par_cfrwk_response_5	guess	openvice	hash32	3	method:file-name
 939793b7	literal	ban_final_approach_intro	guess	openvice	hash32	6	method:file-name
 9398802b	literal	csc_stu_stadm_review1bad	guess	openvice	hash32	6	method:file-name
+9398ba03	literal	core.streams_respawnos_om_m14v1_neut	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 939b84da	literal	int_air_kf_gang6_idle	guess	openvice	hash32	2	method:file-name
 939d21a5	literal	ie_ufos_v2_crash_callout	guess	openvice	hash32	4	method:file-name
 939f3bfc	literal	ban_explo_wnt_rmd_rtrn_bj	guess	openvice	hash32	1	method:file-name
@@ -41470,6 +41521,7 @@ hash	kind	text	status	sources	evidence	uses	note
 941b5136	literal	ie_calss_plyr_leaving_a1	guess	openvice	hash32	9	method:file-name
 941c985a	literal	crime_threaten	confirmed	sparkiv	hash32,game:archives	17	method:game-corpus
 941d623f	literal	ie_nttulau	confirmed	openvice	hash32,game:file-name	4	method:file-name
+941dcbd6	literal	time_lapse_bed_neutral	likely	sparkiv	hash32,game:audio-metadata		method:rel-object-name; wrapper sound that plays the time-lapse music (neutral: Core.Streams 79 + 85, sleep: 89 + 83); 7.6M-name search, 0.06 chance hits
 941df368	literal	air_gang_int	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	6	method:game-corpus
 942180d9	literal	terrain_grass_golf	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 942349bd	literal	com_dlr_miss_call1	guess	openvice	hash32	3	method:file-name
@@ -42244,6 +42296,7 @@ hash	kind	text	status	sources	evidence	uses	note
 96ddc9b6	literal	discochh_garage_animal	guess	openvice	hash32	2	method:file-name
 96df3108	literal	bil_pick_overhere_bj	guess	openvice	hash32	3	method:file-name
 96e0bdf2	literal	csc_mom_msevn_mcs3_coup	confirmed	openvice	hash32,game:file-name	1	method:file-name
+96e1c402	literal	core.streams_mission_complete_css_mister_mangrove_short_01	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 96e5d4a7	literal	com_rob_kill_bth_hry_cop_bl	guess	openvice	hash32	2	method:file-name
 96e6b36f	literal	mudslide	confirmed	sparkiv	hash32,game:archives	3	method:game-corpus
 96e785de	literal	clb_party_dj_performance_l	guess	openvice	hash32	3	method:file-name
@@ -42312,6 +42365,7 @@ hash	kind	text	status	sources	evidence	uses	note
 972c140b	literal	ci_up_clregaau	confirmed	openvice	hash32,game:file-name	6	method:file-name
 972e4d6a	literal	ie_stick_ptt_atr_tak	guess	openvice	hash32	2	method:file-name
 972e4f89	literal	cti_mech_bdog_tip_1_bj	guess	openvice	hash32	1	method:file-name
+972e5735	literal	core.streams_menu_music_om7_rev2	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 9730310a	literal	coa_dog_pud_start_sweep	guess	openvice	hash32	11	method:file-name
 97304c73	literal	scripted@contact@con_cbn_shop@dealer_activities	confirmed	openvice	hash32,game:file-name	1	method:file-name
 97307618	literal	css_miscl_aggro_yell2	guess	openvice	hash32	3	method:file-name
@@ -43154,6 +43208,7 @@ hash	kind	text	status	sources	evidence	uses	note
 9a2cd1e4	literal	ban_carte_interact_civ1	guess	openvice	hash32	2	method:file-name
 9a2dfe8c	literal	bsafe_talentf2	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	30	method:game-corpus
 9a2efa4d	literal	scripted@story@air_final@ig32_security_booth@air_final_ig32_security_booth_andrea	confirmed	openvice	hash32,game:file-name	1	method:file-name
+9a2fa80d	literal	core.streams_j_mission_complete_f_med_et	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 9a306b73	literal	ci_up_sinkhol_ig1_callover2	guess	openvice	hash32	2	method:file-name
 9a30894b	literal	air_hack_alarm_trg_unkacci	guess	openvice	hash32	2	method:file-name
 9a310181	literal	rob_boat_mcs3_backup_arrives	confirmed	openvice,sparkiv	hash32,game:file-name	2	method:game-corpus
@@ -45362,6 +45417,7 @@ a1f37807	literal	scripted@story@mny_escrt@ig22_celeb_gone@mny_escrt_ig22_celeb_g
 a1f53ba6	literal	clb_party_dj_killing_bj	guess	openvice	hash32	3	method:file-name
 a1f63612	literal	ie_cacoo_ilo_punch_antag_j	guess	openvice	hash32	2	method:file-name
 a1f660f0	literal	mtl_cont_cc_biker1	guess	openvice	hash32	2	method:file-name
+a1f6e466	literal	core.streams_j_mission_complete_f_big_rw	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 a1f910e8	literal	pull_up	confirmed	sparkiv	hash32,game:exe	1	method:game-corpus
 a1f98105	literal	rob_bank_get_char_blast	guess	openvice	hash32	4	method:file-name
 a1f9c69f	literal	air_train_spin_loit	guess	openvice	hash32	3	method:file-name
@@ -45694,6 +45750,7 @@ a31ef67f	literal	int_plnsh_exit_plane	guess	openvice	hash32	5	method:file-name
 a31f3a09	literal	rob_boat_getaway_escape2	guess	openvice	hash32	5	method:file-name
 a31f7e52	literal	scaffolding	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 a31fbbc1	literal	ie_bjj_attract_one	guess	openvice	hash32	6	method:file-name
+a31fe03d	literal	core.streams_mission_complete_mb4	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 a3200401	literal	mtl_ambul_addictm4_scared	guess	openvice	hash32	2	method:file-name
 a321e83e	literal	bil_preg_bant1	guess	openvice	hash32	3	method:file-name
 a3221499	literal	com_mech_intr_slim_jim	guess	openvice	hash32	2	method:file-name
@@ -47032,6 +47089,7 @@ a7f98603	literal	mtl_mont_chase5a	guess	openvice	hash32	2	method:file-name
 a7f9e2a9	literal	ie_bdcr_aggro_juicy_d	guess	openvice	hash32	1	method:file-name
 a7fb88cf	literal	cti_mech_stfc_def_r_1l	guess	openvice	hash32	4	method:file-name
 a7fb938f	literal	ie_cjcat_strug_0b_j	guess	openvice	hash32	2	method:file-name
+a7fbcb65	literal	core.streams_mission_complete_kg_daddy_06	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 a7fbdc50	literal	collemedm_fn_dis_1b_j	guess	openvice	hash32	1	method:file-name
 a7fe0397	literal	ie_brjmp/ie_brjmp_wreck_v8	confirmed	openvice	hash32,game:file-name	1	method:file-name
 a7fecfdc	literal	rob_drive_open_garage_j	guess	openvice	hash32	2	method:file-name
@@ -48111,6 +48169,7 @@ abc28a70	literal	ft_ban_distr_plant_call2_l	guess	openvice	hash32	3	method:file-
 abc2ab0c	literal	bil_preg_greetcouple_sr_j	guess	openvice	hash32	2	method:file-name
 abc301c0	literal	clb_party_thank_drink	guess	openvice	hash32	8	method:file-name
 abc3ee29	literal	csc_mlm_initi_taunt_a	guess	openvice	hash32	3	method:file-name
+abc45249	literal	core.streams_respawnos_om_mmv3_bcp	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 abc4f0b6	name	ReadQuaternion	likely	sparkiv	hash32		method:engine-list
 abc6ab4f	literal	cti_mech_mudr_id_bj	guess	openvice	hash32	2	method:file-name
 abc71bde	literal	discomotb_accept_l	guess	openvice	hash32	3	method:file-name
@@ -48734,6 +48793,7 @@ ade650cf	literal	ie_emmex_mid_talk_spar_mj	guess	openvice	hash32	4	method:file-n
 ade69dcd	literal	ie_yards_v3_ilo_gator_p_2	guess	openvice	hash32	3	method:file-name
 ade6a979	literal	ci_up_hotwdpl_ilo_lr_tnt_j	guess	openvice	hash32	2	method:file-name
 ade7e851	literal	ib_navigate	confirmed	sparkiv	hash32,game:archives	35	method:game-corpus
+ade82534	literal	core.streams_mission_complete_kg_bad_02	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 adeaefd8	literal	acrsr_hub_vc_s_reply_neg_j	guess	openvice	hash32	1	method:file-name
 adec0ea2	literal	ci_up_piano_v2_bar_taunt_r	guess	openvice	hash32	5	method:file-name
 adecb23b	literal	airbrake_l_flex	confirmed	sparkiv	hash32,game:archives	3	method:game-corpus
@@ -50248,6 +50308,7 @@ b34e87f6	literal	ie_panch_player_too_close	guess	openvice	hash32	7	method:file-n
 b34f8064	literal	scripted@story@mny_escrt@ig26_player_enter_booth_dancing@mny_escrt_ig26_player_enter_booth_dancing	confirmed	openvice	hash32,game:file-name	1	method:file-name
 b3508ffb	literal	mtl_cont_office_loud_l	guess	openvice	hash32	2	method:file-name
 b351cd50	literal	ie_sdliv_pirate_hit_q_l	guess	openvice	hash32	2	method:file-name
+b3520f4c	literal	core.streams_ci_up_piano_ig8_song_08_p1	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 b352c9d1	literal	ie_lgtow_ride_yellsb	guess	openvice	hash32	2	method:file-name
 b352cfc3	literal	ie_stawc_beach_talk_s	guess	openvice	hash32	6	method:file-name
 b354a59f	literal	com_kbos_radr_c_shoot	guess	openvice	hash32	8	method:file-name
@@ -50565,6 +50626,7 @@ b4742f53	literal	ie_vrses_ilo_rob_l	guess	openvice	hash32	4	method:file-name
 b4757435	literal	ban_final_server_return_r	guess	openvice	hash32	5	method:file-name
 b47628d3	literal	scripted@interactive_events@ie_bnkrg@ig2_bank_exit_location_02@ig2_bank_exit_location_02	confirmed	openvice	hash32,game:file-name	1	method:file-name
 b47654e4	literal	cmp_ccart_attract_1	guess	openvice	hash32	5	method:file-name
+b47664e4	literal	core.streams_respawnos_om_mmv8_sleep	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 b4767cae	literal	scriptlayout/shootingrange_rodgersmixedweaponintermediate	confirmed	openvice	hash32,game:file-name	1	method:file-name
 b4775920	literal	mtl_mont_dine_stand2	guess	openvice	hash32	2	method:file-name
 b4795460	literal	buddy_focus_areas	confirmed	sparkiv	hash32,game:archives	3	method:game-corpus
@@ -51504,6 +51566,7 @@ b7d1e1ec	literal	tank_metalb_02b	confirmed	sparkiv	hash32,game:archives	1	method
 b7d2a040	literal	sfh_ch2_misc_rent_asleep	guess	openvice	hash32	1	method:file-name
 b7d3f855	literal	focusdistance	likely	sparkiv	hash32	1	method:game-corpus
 b7d431f8	literal	ho_par_frint_wnt_who_2	guess	openvice	hash32	4	method:file-name
+b7d493d9	literal	core.streams_ci_up_piano_ig7_song_07_p1	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 b7d4e110	literal	up_mlspm_give_reminder2	guess	openvice	hash32	1	method:file-name
 b7d66cd1	literal	scripted@story@air_final@ig55_open_network_terminal@air_final_ig55_open_network_terminal	confirmed	openvice	hash32,game:file-name	1	method:file-name
 b7d6b25e	literal	ie_sraig_ilo_post_q_sw	guess	openvice	hash32	3	method:file-name
@@ -52785,6 +52848,7 @@ bc22ffbb	literal	scripted@story@rob_veh@ig1_partner_gets_ready@rob_veh_ig1_partn
 bc2301dc	literal	ie_sepco_prty_punk_pos_j	guess	openvice	hash32	2	method:file-name
 bc2344c7	literal	mny_party_stairs_losing	guess	openvice	hash32	5	method:file-name
 bc24dc1a	literal	compounds/s4simportgarage/gang_member_8	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
+bc27c1b3	literal	core.streams_mission_complete_kg_bad_01	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 bc27dd2b	literal	ie_emgun_v1_midrant_taunt2_j	guess	openvice	hash32	1	method:file-name
 bc2857d7	literal	int_priso_c_call4	guess	openvice	hash32	3	method:file-name
 bc290897	literal	ie_overp_truck_steal_alt	guess	openvice	hash32	4	method:file-name
@@ -53865,6 +53929,7 @@ c01803d5	literal	ie_bkglf_golfcart_loiter	guess	openvice	hash32	4	method:file-na
 c019cde0	literal	ban_safe_closer_house_j	guess	openvice	hash32	4	method:file-name
 c01bfaac	literal	ie_vrge_ride_wrong_way	guess	openvice	hash32	4	method:file-name
 c01c3b81	literal	bil_motel_police_bl	guess	openvice	hash32	2	method:file-name
+c01f159e	literal	core.streams_respawnos_om_m9_sleep	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 c01faba9	literal	scripted@contact_missions@com_kbos_plndate@ig22_trans_to_kneel@com_kbos_plndate_ig22_trans_to_kneel	confirmed	openvice	hash32,game:file-name	1	method:file-name
 c02046e6	literal	mny_hotel_walktocar	guess	openvice	hash32	2	method:file-name
 c020c60e	literal	bil_confr_foot_lawspot_bj	guess	openvice	hash32	2	method:file-name
@@ -54218,6 +54283,7 @@ c168c46e	literal	collehuntintr_damage_truck	guess	openvice	hash32	3	method:file-
 c16a376f	literal	ag_pag_otherman_trapped10	guess	openvice	hash32	3	method:file-name
 c16ad688	literal	csc_mlm_wrhs_mnsn_sneak_in	guess	openvice	hash32	5	method:file-name
 c16c13ac	literal	ie_atmfc_ask_2_l	guess	openvice	hash32	2	method:file-name
+c16dd561	literal	time_lapse_bed_sleep	likely	sparkiv	hash32,game:audio-metadata		method:rel-object-name; wrapper sound that plays the time-lapse music (neutral: Core.Streams 79 + 85, sleep: 89 + 83); 7.6M-name search, 0.06 chance hits
 c16f4999	literal	ant_chase_banter3	guess	openvice	hash32	2	method:file-name
 c1732c1b	literal	hint	confirmed	sparkiv	hash32,game:exe,game:archives	2	method:game-corpus
 c174a1f4	literal	con_hunt_welcome_pfr	guess	openvice	hash32	1	method:file-name
@@ -54536,6 +54602,7 @@ c292fb8d	literal	roadblock	confirmed	sparkiv	hash32,game:archives	40	method:game
 c2974024	literal	seashark	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	4	method:game-corpus
 c2974961	literal	ie_duist_v3_bloodied_c1	guess	openvice	hash32	7	method:file-name
 c2977a6d	literal	air_recru_destroy_kg_car	guess	openvice	hash32	7	method:file-name
+c298a9a3	literal	css_farmwf	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry; mission code, entry of the mission complete sound set D0E73696
 c29ad00b	literal	ie_copsc_ptt_c1_rtb_tau_l	guess	openvice	hash32	6	method:file-name
 c29bea5d	literal	cti_mech_good_keypad_bj	guess	openvice	hash32	1	method:file-name
 c29d7bfe	literal	vr_ham_1st	guess	openvice	hash32	2	method:file-name
@@ -56582,6 +56649,7 @@ c9ef827f	literal	payandspray_vi_13_sg94240	confirmed	openvice,sparkiv	hash32,gam
 c9f00307	literal	sws_cfdcht_crazy	guess	openvice	hash32	4	method:file-name
 c9f09012	literal	up_bchbm_rant_1a_talk_l	guess	openvice	hash32	1	method:file-name
 c9f2eff7	literal	ie_copsc_ptt_ply_hlp_c2	guess	openvice	hash32	4	method:file-name
+c9f34057	literal	core.streams_mission_complete_antique_short	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 c9f415df	literal	ban_final_idle_combat_r	guess	openvice	hash32	10	method:file-name
 c9f41ff8	literal	scv_mtlhus_v6_chat_1	guess	openvice	hash32	1	method:file-name
 c9f4387d	literal	clb_party_wax_post2_l	guess	openvice	hash32	4	method:file-name
@@ -57218,6 +57286,7 @@ cc4089e1	literal	sfh_int_ch3_balc1_couple_l	guess	openvice	hash32	1	method:file-
 cc412caf	literal	csc_mom_flip_leave_no_smsh	guess	openvice	hash32	3	method:file-name
 cc4149ed	literal	ci_up_hcrbpr_vx_br_nohit1	guess	openvice	hash32	2	method:file-name
 cc41ad61	literal	csc_mom_msevn_spot_car	guess	openvice	hash32	2	method:file-name
+cc42a0c2	literal	core.streams_mission_complete_j_oak_small_01	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 cc44c9f7	literal	sws_racec_no_compete	guess	openvice	hash32	3	method:file-name
 cc46cb75	literal	ie_glocn_p_aim_phone	guess	openvice	hash32	3	method:file-name
 cc471d43	literal	vrc_pgr_beau_ilo_post_n1_l	guess	openvice	hash32	1	method:file-name
@@ -58527,6 +58596,7 @@ d1229cc4	literal	ie_dcsha_v3_steal_copcar_v	guess	openvice	hash32	4	method:file-
 d122afa0	literal	ie_glocn_ilo_decl_crypto_l	guess	openvice	hash32	1	method:file-name
 d1250b17	literal	csc_stu_stn06_inf4_slo_1	guess	openvice	hash32	2	method:file-name
 d126d63c	literal	csc_drt_mall_rob4_j	guess	openvice	hash32	3	method:file-name
+d1272088	literal	core.streams_mission_complete_csc_dirt_racer_03	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 d12bee69	literal	clb_deal_cop_spots_jason	guess	openvice	hash32	2	method:file-name
 d12c0bd3	literal	scripted@explorable_content@discoverables@discopa@ig1_parachute_corpse@ig1_parachute_corpse	confirmed	openvice	hash32,game:file-name	1	method:file-name
 d12eb02a	literal	com_rob_kill_chs_shoot_l	guess	openvice	hash32	3	method:file-name
@@ -59258,6 +59328,7 @@ d3c17d5c	literal	seniorvigilante_var2_freedomtattoo	confirmed	openvice	hash32,ga
 d3c1b013	literal	discosr_flip_off_alt	guess	openvice	hash32	4	method:file-name
 d3c3509b	literal	scr_css_fmm	confirmed	openvice	hash32,game:archives,game:file-name	13	method:file-name
 d3c44d17	literal	scrape	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry
+d3c486be	literal	core.streams_loading_music_om_m14_v3	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 d3c53537	literal	com_rob_kill_ilo2_felipe_l	guess	openvice	hash32	5	method:file-name
 d3c5ad8a	literal	clb_deal_leave_wnt1b	guess	openvice	hash32	2	method:file-name
 d3c638e0	literal	ie_qqint_v2_q1_l_repeat	guess	openvice	hash32	3	method:file-name
@@ -61429,6 +61500,7 @@ db40c277	literal	go	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-
 db422145	literal	int_prolo_guard_letsgo_1	guess	openvice	hash32	6	method:file-name
 db42bcb4	literal	air_final_fght_kor_leg_kick	guess	openvice	hash32	5	method:file-name
 db46a606	literal	clb_heli_c2_switch	guess	openvice	hash32	7	method:file-name
+db46f287	literal	core.streams_respawnos_om_mmv1_neut	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 db47849a	literal	coa_raid_rpg_start2	guess	openvice	hash32	3	method:file-name
 db479f6d	literal	ie_atmrb_bdy_cassette_bl	guess	openvice	hash32	1	method:file-name
 db492461	literal	ci_up_barein_pi_jack_marv_pfr	guess	openvice	hash32	1	method:file-name
@@ -63368,6 +63440,7 @@ e2765477	literal	ie_brjmp_jmpresp_with_bud	guess	openvice	hash32	6	method:file-n
 e27983fd	literal	ag_tss_lightdamage	guess	openvice	hash32	3	method:file-name
 e2798ebd	literal	air_drone_calique_idle	guess	openvice	hash32	3	method:file-name
 e27a98b2	literal	ie_polcc_playerveh_destroy	guess	openvice	hash32	1	method:file-name
+e27b97ba	literal	core.streams_mission_complete_agcs_small_neg	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 e27bfc4c	literal	fro_exotc_taunt_cs_j	guess	openvice	hash32	4	method:file-name
 e27c318f	literal	csc_mlm_initi_hiandy2	guess	openvice	hash32	5	method:file-name
 e27c4114	literal	ban_safe_grt_director_2	confirmed	openvice,sparkiv	hash32,game:archives,game:speech	2	method:game-corpus
@@ -63592,6 +63665,7 @@ e332321f	literal	ie_dcsha_v3_steal_bag_p	guess	openvice	hash32	4	method:file-nam
 e3334610	literal	cti_snth_sltl_rej_r	guess	openvice	hash32	1	method:file-name
 e3346c3e	literal	gotowarehouse	likely	sparkiv	hash32	51	method:game-corpus
 e3368733	literal	scripted@interactive_events@ie_pracq@ig4_split_bag@ie_pracq_ig4_split_bag	confirmed	openvice	hash32,game:file-name	1	method:file-name
+e3379784	literal	core.streams_ci_up_piano_ig5_song_05_p1	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 e3379ae7	literal	ie_cnvst_fed_taunt_river	guess	openvice	hash32	3	method:file-name
 e3385ec0	literal	ie_dgthf_fnlwallet_idle1	guess	openvice	hash32	1	method:file-name
 e33a2cd7	literal	ci_up_msfmm_mg_hold	guess	openvice	hash32	3	method:file-name
@@ -64825,6 +64899,7 @@ e7846f3b	literal	scripted@complex_character_strands@csc_drt_final@bikechase	conf
 e785307d	literal	ci_up_hamldyw_car	guess	openvice	hash32	2	method:file-name
 e7865b00	literal	forceapply	likely	sparkiv	hash32	1	method:game-corpus
 e7867b20	literal	ci_up_bbfnl_ilo4_n_tnt_r	guess	openvice	hash32	3	method:file-name
+e787daf4	literal	cti_snth	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry; mission code, entry of the mission complete sound set D0E73696
 e7886ad5	literal	scripted@interactive_events@ie_driby@ig3_driby_kolt@ig3_driveby_kolt_location_2	confirmed	openvice	hash32,game:file-name	3	method:file-name
 e788b825	literal	ban_carte_drive_without	guess	openvice	hash32	3	method:file-name
 e789aaee	literal	ci_up_gholrec_leave_1	guess	openvice	hash32	3	method:file-name
@@ -65690,6 +65765,7 @@ ea910d1d	literal	css_farmcw_arrivebarn_bj	guess	openvice	hash32	2	method:file-na
 ea9152d8	literal	backpack_c_pack_center	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 ea944d33	literal	int_chase_wrongway1	guess	openvice	hash32	4	method:file-name
 ea945782	literal	ws_desum_greet_fam_c0_0	guess	openvice	hash32	1	method:file-name
+ea959a3c	literal	core.streams_j_mission_complete_f_med_ss	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 ea95c358	literal	coa_ship_fc2_chopper_alert	guess	openvice	hash32	5	method:file-name
 ea9635a1	literal	mtl_cont_li_mcs1_wake	guess	openvice	hash32	4	method:file-name
 ea967394	literal	ft_bbncru_behind_counter	guess	openvice	hash32	2	method:file-name
@@ -66001,6 +66077,7 @@ ebcd1022	literal	scripted@story@clb_party@ig31_kick_actor@ig31_kick_actor	confir
 ebcd4a84	literal	coyote_breath	guess	sparkiv	hash32,game:audio-metadata		method:rel-object-name
 ebcd8b8f	literal	ie_atmfn_mug_start	guess	openvice	hash32	4	method:file-name
 ebd19c80	literal	yes	confirmed	sparkiv	hash32,game:archives	130	method:game-corpus
+ebd1e3ca	literal	core.streams_mission_complete_csc_mlm_mission	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 ebd2ca15	literal	searching_bxaa	guess	sparkiv	hash32,game:audio-metadata		method:rel-object-name
 ebd4b082	literal	discohec_phone_scroll	guess	openvice	hash32	4	method:file-name
 ebd4eb29	literal	csc_mom_msevn_wrong	guess	openvice	hash32	2	method:file-name
@@ -66071,6 +66148,7 @@ ec0dd433	literal	ws_desum_leave_c1_2	guess	openvice	hash32	1	method:file-name
 ec0df601	literal	ci_up_gholcof_taunt_r	guess	openvice	hash32	1	method:file-name
 ec0dfb67	literal	ammunation_menu_scenes	confirmed	openvice	hash32,game:file-name	4	method:file-name
 ec0f5754	literal	scriptlayout/atmrobbery_littlecuba	confirmed	openvice	hash32,game:file-name	1	method:file-name
+ec1031fa	literal	core.streams_om_mission_complete_emo_fam_2	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 ec137c37	literal	ft_kmodshp_buy_engine	guess	openvice	hash32	3	method:file-name
 ec1497d7	literal	com_oldf_clot_wlk_a_tnt_r	guess	openvice	hash32	3	method:file-name
 ec1617a7	literal	ci_up_hotpbph_dog_feed_r	guess	openvice	hash32	1	method:file-name
@@ -67933,6 +68011,7 @@ f2d189b2	literal	liquor	confirmed	sparkiv	hash32,game:archives	19	method:game-co
 f2d1d76b	literal	ie_cpdwn_v5_ilo_a_resp	guess	openvice	hash32	6	method:file-name
 f2d21215	literal	scripted@contact_missions@com_cbo_cbint@ig2_second_dealer_handover@ig2_second_dealer_handover_5	confirmed	openvice	hash32,game:file-name	1	method:file-name
 f2d2a711	literal	ptfr_c3_sel_ban_safe_l	guess	openvice	hash32	1	method:file-name
+f2d3a534	literal	core.streams_j_mission_complete_f_med_pl	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 f2d6163b	literal	acrsr_hub_gr_annoy_bc	guess	openvice	hash32	2	method:file-name
 f2d70098	literal	int_chase_wt_start_1_j	guess	openvice	hash32	4	method:file-name
 f2d76cce	literal	100	confirmed	openvice	hash32,game:exe,game:archives	2	method:file-name
@@ -68138,6 +68217,7 @@ f3959e02	literal	css_rmdpec_ilo_intrpt_tn_j	guess	openvice	hash32	1	method:file-
 f3975552	literal	csc_eco_whale_aftertaunt	guess	openvice	hash32	6	method:file-name
 f397961e	literal	com_kbos_radr_jasonmoves3	guess	openvice	hash32	2	method:file-name
 f398adae	literal	csc_drt_cnvy_lost_bag_l	guess	openvice	hash32	4	method:file-name
+f398db13	literal	core.streams_mission_complete_csc_trh_good	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 f39a196e	literal	mtl_drive_dl_loit_frankie	guess	openvice	hash32	4	method:file-name
 f39afec6	literal	scripted@story@bil_house@helicopter_route@helicopter_route_bridge	confirmed	openvice	hash32,game:file-name	2	method:file-name
 f39b6c84	literal	swo_abaho_wnt_plan_bl	guess	openvice	hash32	2	method:file-name
@@ -69081,6 +69161,7 @@ f6cf16e7	literal	ci_up_bbnshp_v5_hit_veh	guess	openvice	hash32	7	method:file-nam
 f6d0209e	literal	cti_mech_mudr_rob_jay	guess	openvice	hash32	1	method:file-name
 f6d11171	literal	ie_dtmel_punch_loop_5	guess	openvice	hash32	3	method:file-name
 f6d15fa7	literal	container_doors	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	1	method:game-corpus
+f6d2c8e6	literal	timelapse_bed	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry; entry of busted_sounds / wasted_sounds / the sleep set
 f6d39cc7	type	Ped	confirmed	namelists,sparkiv	hash32:inverse,game:exe,game:archives		method:joaat-inverse
 f6d3ee2d	literal	ie_duit_p_holster_2	guess	openvice	hash32	2	method:file-name
 f6d4567c	literal	mny_escrt_post_call	guess	openvice	hash32	3	method:file-name
@@ -69116,6 +69197,7 @@ f6f26d2e	literal	mny_party_after_fight	guess	openvice	hash32	3	method:file-name
 f6f2ff81	literal	ci_up_blfgdpr_bg2_idle_1	guess	openvice	hash32	4	method:file-name
 f6f3d6b7	literal	shooting_range	guess	openvice	hash32	6	method:file-name
 f6f464ce	literal	clb_steal_ext	confirmed	openvice,sparkiv	hash32,game:file-name	1	method:game-corpus
+f6f4acfb	literal	core.streams_mission_complete_csc_yago_strand	likely	sparkiv	hash32,game:audio-metadata		method:bank-stream-object; type 8 sound in front of the bank's sound, named joaat('core.streams_' + bank)
 f6f615ba	literal	ie_rncow_v1_left_with_cow	guess	openvice	hash32	4	method:file-name
 f6f7c9e2	literal	ie_allam_v1_filming	guess	openvice	hash32	3	method:file-name
 f6fb2c30	literal	ban_setup_enter_wander_l	guess	openvice	hash32	2	method:file-name
