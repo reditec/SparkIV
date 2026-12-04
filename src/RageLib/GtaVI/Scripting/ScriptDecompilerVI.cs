@@ -1611,6 +1611,8 @@ namespace RageLib.GtaVI.Scripting
           u++;
         }
         if (!okGap || u >= lines.Count || u >= i + 5) continue;
+        // a field path may also be written through another pointer to the same object: no statement in between
+        if (field && u != i + 2) continue;
         string next = lines[u];
         if (Ind(next) != ind.Length) continue;
         var um = self.Matches(next);
