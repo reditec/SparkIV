@@ -3999,7 +3999,36 @@ namespace RageLib.GtaVI.Scripting
 
     // ── translation ─────────────────────────────────────────────────────
 
-    private void Emit(string s) => _out.Add(new StmtN(s));
+    private void Emit(string s)
+    {
+      if (_zeroed.Count > 0) Unzero(k => MentionsAddr(s, k));
+      _out.Add(new StmtN(s));
+    }
+
+    /// <summary>Variables last set by "memset(&amp;x, 0, n)" with nothing written to them since (text of that memset).</summary>
+    private readonly Dictionary<string, string> _zeroed = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private void Unzero(Func<string, bool> hit)
+    {
+      List<string>? drop = null;
+      foreach (var k in _zeroed.Keys) if (hit(k)) (drop ??= new List<string>()).Add(k);
+      if (drop != null) foreach (var k in drop) _zeroed.Remove(k);
+    }
+
+    /// <summary>Whether <paramref name="text"/> takes the address of <paramref name="name"/> ("&amp;local2", not "&amp;local20").</summary>
+    private static bool MentionsAddr(string text, string name)
+    {
+      string a = "&" + name;
+      int i = 0;
+      while ((i = text.IndexOf(a, i, StringComparison.Ordinal)) >= 0)
+      {
+        int j = i + a.Length;
+        char c = j < text.Length ? text[j] : ' ';
+        if (!(char.IsLetterOrDigit(c) || c == '_')) return true;
+        i = j;
+      }
+      return false;
+    }
     private void Push(Expr e) { for (int p = 0; p < e.W; p++) _stack.Add(new Slot(e, p)); }
 
     private List<Slot> PopSlots(int n)
@@ -4221,6 +4250,7 @@ namespace RageLib.GtaVI.Scripting
     /// </summary>
     private void BeforeStore(string target, Expr val)
     {
+      if (_zeroed.Count > 0 && target.Length > 0) Unzero(k => Mentions(target, k) || Mentions(k, target));
       if (_stack.Count == 0 || target.Length == 0 || NoStoreFix) return;
       Dictionary<Expr, Expr>? done = null;
       for (int k = 0; k < _stack.Count; k++)
@@ -4394,6 +4424,7 @@ namespace RageLib.GtaVI.Scripting
         {
           if (fallsIn) Spill(ins.Offset);
           _out.Add(new LabelN(ins.Offset));
+          _zeroed.Clear();
           _stack = new List<Slot>();
           _curUnreachable = !depth.ContainsKey(i);
           if (depth.TryGetValue(i, out int dd))
@@ -4783,7 +4814,9 @@ namespace RageLib.GtaVI.Scripting
         {
           var v = Pop(s.Kind == OpKindVI.ArrayStoreN ? Op.U8(ins, 0) : 1);
           var i = Pop(); var a = Pop();
-          Emit(Expr.Wrap(a, Expr.Postfix) + "[" + i.T + "] = " + v.T + ";");
+          string tgt = Expr.Wrap(a, Expr.Postfix) + "[" + i.T + "]";
+          BeforeStore(tgt, v);
+          Emit(tgt + " = " + v.T + ";");
           return true;
         }
         case OpKindVI.StaticLoad: case OpKindVI.StaticLoadN: case OpKindVI.StaticAddr: case OpKindVI.StaticStore: case OpKindVI.StaticStoreN:
@@ -4833,7 +4866,16 @@ namespace RageLib.GtaVI.Scripting
           Push(new Expr("&stack[-" + Op.U8(ins, 0) + "]", Expr.Unary));
           return true;
         case OpKindVI.MemZero:
-          Emit("memset(" + Pop().T + ", 0, " + Hex(Op.U16(ins, 0)) + ");");
+          var mz = Pop();
+          string ms = "memset(" + mz.T + ", 0, " + Hex(Op.U16(ins, 0)) + ");";
+          string mzVar = mz.T.StartsWith("&", StringComparison.Ordinal) ? mz.T.Substring(1) : "";
+          // zeroed again with nothing written in between (each "new T()" argument reuses one local): values of it
+          // kept on the stack are the same zero value, no temporary needed
+          bool again = mzVar.Length > 0 && _zeroed.TryGetValue(mzVar, out var prevMs) && prevMs == ms &&
+                       !_stack.Any(sl => MentionsAddr(sl.E.T, mzVar));
+          if (!again && mzVar.Length > 0) BeforeOutArgs(new[] { mz.T });
+          Emit(ms);
+          if (mzVar.Length > 0) _zeroed[mzVar] = ms;
           return true;
         case OpKindVI.MemEq:
         {
@@ -4874,7 +4916,9 @@ namespace RageLib.GtaVI.Scripting
           _d.ResolvedEffect(ins, out int pop, out _);
           var v = Pop(Math.Max(1, pop - 1));
           var p = pop >= 2 ? Pop() : new Expr("?");
-          Emit("*" + Expr.Wrap(p, Expr.Unary) + " = " + v.T + ";  // " + TypeName(Op.U32(ins, 0)));
+          string tgt = "*" + Expr.Wrap(p, Expr.Unary);
+          BeforeStore(tgt, v);
+          Emit(tgt + " = " + v.T + ";  // " + TypeName(Op.U32(ins, 0)));
           return true;
         }
         case OpKindVI.TypeOp:

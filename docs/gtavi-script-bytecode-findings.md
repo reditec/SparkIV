@@ -290,7 +290,11 @@ VM model:
     (`local0++;` as a statement: `arr[local0++] = arr[local1++]` in List.RemoveAll was printed with the new indices)
     and for calls written as statements that get the address of a variable or field (`f(&local5);` may write it);
     inside one expression the left-to-right order of the language already keeps the old value, so pushed calls are
-    left alone. `SPARKIV_NO_STORE_FIX=1` turns it off.
+    left alone. Array element stores, typed pointer stores and `memset(&x, 0, n)` (printed `x = {};`) follow the same
+    rule: the ring buffer push in many scripts read the evicted element (`t0 = buf[head]`) after overwriting it. A
+    struct local zeroed again with nothing written in between (the compiler reuses one local for every `new T()`
+    argument of a call) keeps its stack copies, since they hold the same zero value. `SPARKIV_NO_STORE_FIX=1` turns
+    it off.
 
 14. Types of locals and arguments (2026-12-03). Typed opcodes give the type of their operands: arithmetic, comparisons
     and compare-jumps exist per type (int, uint, int64, uint64, float, double), float constants are PUSH_F32 / PUSH_F1,
