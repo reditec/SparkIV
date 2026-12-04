@@ -296,6 +296,16 @@ VM model:
     - A case key with a `:` in a string (`joaat("pack:/gameplay@…")`) was cut at the colon when a switch was re-read.
     - `tools/DecompilerCheck` now counts lines whose brackets do not pair up and fails on them.
 
+20. **Merged values in their reader (2026-12-04).** A value kept on the stack across a branch (`sN`) is handed to
+    exactly one reader. When that reader is the next statement, the value goes into it:
+    `s0 = c ? 0 : x; if (s0)` → `if (!c && x)`, `s2 = !local0; s1->d_18 = s2;` → `s1->d_18 = !local0;`. Not into a
+    loop test, and a value with a call only where nothing in front of it is evaluated first. A condition that is a
+    choice with a constant arm becomes && / || (`c ? 0 : x` → `!c && x`, `c ? x : 1` → `!c || x`, also
+    `(c ? 0 : v) <= 0` → `!c || v <= 0`), and a negated chain is spread over its parts where they negate plainly.
+    Story scripts: 82,000 lines less (15.97 M); with the value passes off every function still calls the same
+    functions. Locals are no longer named after a native that is only the test of a choice. `SPARKIV_NO_MERGED_INLINE=1`
+    turns it off.
+
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
     then structures. This is the generic sort helper every script carries (`while (left < right) { while

@@ -1271,6 +1271,12 @@ namespace RageLib.GtaVI.Scripting
           bool chose = false;
           for (int round = 0; round < 8 && AssignChoices(lines); round++) chose = true;
           if (chose) InlineOnce();
+          // sN = E;  if (sN) ...  ->  if (E) ...   and  if (c ? 0 : x)  ->  if (!c && x)
+          if (!NoMergedInline)
+          {
+            InlineMerged(lines);
+            CondTernaries(lines);
+          }
           // if (!(a != 1 && a != 2))  ->  if (a == 1 || a == 2)
           for (int i = 0; i < lines.Count; i++)
           {
@@ -1315,9 +1321,265 @@ namespace RageLib.GtaVI.Scripting
           DropAfterJumps(f);
           DeadCopies(f);
         });
+      // conditions joined by the passes above can hold new choices with a constant arm
+      if (!NoChoicePasses && !NoMergedInline) CondTernaries(lines);
       // locals named after the native that sets them (ped77, coords80)
       if (!NoLocalNames) NameLocals(lines);
       return string.Join("\n", lines);
+    }
+
+    private static readonly bool NoMergedInline = Environment.GetEnvironmentVariable("SPARKIV_NO_MERGED_INLINE") == "1";
+    private static readonly System.Text.RegularExpressions.Regex MergedDef =
+      new System.Text.RegularExpressions.Regex(@"^(\s*)(s\d+) = (.+);$");
+
+    /// <summary>
+    /// sN = E;  NEXT  ->  NEXT with E in place of sN, when NEXT is the statement right after it in the same block and
+    /// reads sN once. sN is a value kept on the stack across a branch: the stack hands each such value to exactly one
+    /// reader, so it is not read again (checked as well: the next mention of sN further down sets it). Not into a
+    /// loop test (it would run again on every pass); a value with a call only where nothing is evaluated before it
+    /// (no call, &amp;&amp;, || or ?: in front of the use). Returns true if anything changed.
+    /// </summary>
+    private static bool InlineMerged(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      bool changed = false;
+      for (int i = 0; i + 1 < lines.Count; i++)
+      {
+        var m = MergedDef.Match(lines[i]);
+        if (!m.Success) continue;
+        string ind = m.Groups[1].Value, v = m.Groups[2].Value, e = m.Groups[3].Value;
+        var self = new System.Text.RegularExpressions.Regex(@"\b" + v + @"\b");
+        // (an unresolved stack slot "?" stays where it is)
+        if (self.IsMatch(e) || e.Contains(" = ") || e == "?" || e.StartsWith("? ", StringComparison.Ordinal) || e.Contains("(?") ||
+            e.Contains(", ?")) continue;
+        string next = lines[i + 1], nt = next.Trim();
+        if (Ind(next) != ind.Length || nt.Length == 0 || nt.StartsWith("//", StringComparison.Ordinal) || LabelLine.IsMatch(next) ||
+            nt == "{" || nt == "}" || IsCaseLine(next) || IsElse(next) || nt == "do") continue;
+        var uses = self.Matches(next);
+        if (uses.Count != 1) continue;
+        int at = uses[0].Index;
+        if (RepeatedAt(next, at)) continue;
+        // &s0 would take the address of the temporary
+        if (at > 0 && next[at - 1] == '&') continue;
+        bool pure = !e.Contains('(') && !e.Contains("++") && !e.Contains("--");
+        if (!pure)
+        {
+          string prefix = next.Substring(0, at);
+          if (System.Text.RegularExpressions.Regex.Matches(prefix, @"[\w\])]\(").Count > 0 || prefix.Contains("&&") || prefix.Contains("||") ||
+              prefix.Contains(" ? ")) continue;
+        }
+        // the next mention further down must set sN (or there is none)
+        bool dead = true;
+        for (int k = i + 2; k < lines.Count; k++)
+        {
+          var um = self.Match(lines[k]);
+          if (!um.Success) continue;
+          var dm = MergedDef.Match(lines[k]);
+          dead = dm.Success && dm.Groups[2].Value == v && !self.IsMatch(dm.Groups[3].Value);
+          break;
+        }
+        if (!dead) continue;
+        bool whole = System.Text.RegularExpressions.Regex.IsMatch(next, @"^\s*(return |[\w.\[\]>-]+ = )" + v + @";$") ||
+                     System.Text.RegularExpressions.Regex.IsMatch(next, @"^\s*(?:else )?if \(" + v + @"\)");
+        // "if (!sN" with E a test: its negation in place ("!!(a == b)" would read badly)
+        if (at > 0 && next[at - 1] == '!' && System.Text.RegularExpressions.Regex.IsMatch(next.Substring(0, at - 1), @"^\s*(?:else )?if \($"))
+        {
+          string ne = NegCond(e);
+          bool wholeIf = System.Text.RegularExpressions.Regex.IsMatch(next.Substring(at + v.Length), @"^\)( .*)?$");
+          lines[i + 1] = next.Substring(0, at - 1) + (wholeIf || IsPrimaryText(ne) ? ne : "(" + ne + ")") + next.Substring(at + v.Length);
+          lines.RemoveAt(i); i--; changed = true;
+          continue;
+        }
+        string repl = whole || IsPrimaryText(e) ? e : "(" + e + ")";
+        lines[i + 1] = next.Substring(0, at) + repl + next.Substring(at + v.Length);
+        lines.RemoveAt(i);
+        i--;
+        changed = true;
+      }
+      return changed;
+    }
+
+    /// <summary>
+    /// A condition that is a choice with a constant arm: if (c ? 0 : x) -> if (!c &amp;&amp; x), (c ? x : 0) -> c &amp;&amp; x,
+    /// (c ? 1 : x) -> c || x, (c ? x : 1) -> !c || x (as a truth value they are the same), also under a "!".
+    /// </summary>
+    private static void CondTernaries(List<string> lines)
+    {
+      for (int i = 0; i < lines.Count; i++)
+      {
+        string l = lines[i];
+        if (!l.Contains(" ? ")) continue;
+        string t = l.TrimStart();
+        string pre = l.Substring(0, l.Length - t.Length);
+        if (t.StartsWith("else ", StringComparison.Ordinal)) { pre += "else "; t = t.Substring(5); }
+        if (!t.StartsWith("if (", StringComparison.Ordinal)) continue;
+        var sp = SplitIf(t);
+        if (sp == null) continue;
+        string c = sp.Value.cond, nc = c;
+        // if ((a ? b : c)): the brackets around the whole condition first
+        string bare = c;
+        while (Enclosed(bare)) bare = bare.Substring(1, bare.Length - 2);
+        for (int round = 0; round < 6; round++)
+        {
+          string? s = BoolChoice(round == 0 ? bare : nc);
+          if (s == null) break;
+          nc = s;
+        }
+        // operands of a top-level && chain: (a ? 0 : b) && x  ->  !a && b && x
+        if (nc == c && HasTopLevel(c, " && ") && !HasTopLevel(c, " ? ") && !HasTopLevel(c, " || "))
+        {
+          var parts = SplitTopAnd(c);
+          bool any = false;
+          for (int p = 0; p < parts.Count; p++)
+          {
+            string part = parts[p];
+            bool neg = part.StartsWith("!(", StringComparison.Ordinal) && Enclosed(part.Substring(1));
+            string body = neg ? part.Substring(1) : part;
+            string? s = Enclosed(body) ? BoolChoice(neg ? "!" + body : body.Substring(1, body.Length - 2))
+                      : CmpConst.IsMatch(part) ? BoolChoice(part) : null;
+            if (s == null) continue;
+            parts[p] = HasTopLevel(s, " || ") || HasTopLevel(s, " ? ") ? "(" + s + ")" : s;
+            any = true;
+          }
+          if (any) nc = string.Join(" && ", parts);
+        }
+        if (nc != c) lines[i] = pre + "if (" + nc + ")" + (sp.Value.rest.Length > 0 ? " " + sp.Value.rest : "");
+      }
+    }
+
+    /// <summary>The negation of a condition, with a negated &amp;&amp; / || chain spread over its parts when they negate plainly.</summary>
+    private static string NegCond(string c)
+    {
+      string n = Negate(c);
+      if (n.StartsWith("!(", StringComparison.Ordinal))
+      {
+        string d = DeMorgan(n);
+        if (d != n) return d;
+        // !(a || b)  ->  !a && !b
+        if (Enclosed(n.Substring(1)))
+        {
+          string inner = n.Substring(2, n.Length - 3);
+          if (HasTopLevel(inner, " || ") && !HasTopLevel(inner, " ? "))
+          {
+            var parts = SplitTop(inner, " || ");
+            var negs = new List<string>();
+            foreach (var p in parts)
+            {
+              string q = Negate(p);
+              if (q.StartsWith("!(", StringComparison.Ordinal) || HasTopLevel(q, " || ") || HasTopLevel(q, " ? ")) return n;
+              negs.Add(q);
+            }
+            return string.Join(" && ", negs);
+          }
+        }
+      }
+      return n;
+    }
+
+    /// <summary>The parts of <paramref name="c"/> joined by <paramref name="op"/> at the top level.</summary>
+    private static List<string> SplitTop(string c, string op)
+    {
+      var parts = new List<string>(); int depth = 0, start = 0;
+      for (int i = 0; i < c.Length; i++)
+      {
+        char ch = c[i];
+        if (ch == '"') { int e = c.IndexOf('"', i + 1); if (e < 0) break; i = e; continue; }
+        if (ch == '(' || ch == '[' || ch == '{') depth++;
+        else if (ch == ')' || ch == ']' || ch == '}') depth--;
+        else if (depth == 0 && string.CompareOrdinal(c, i, op, 0, op.Length) == 0) { parts.Add(c.Substring(start, i - start)); start = i + op.Length; i += op.Length - 1; }
+      }
+      parts.Add(c.Substring(start));
+      return parts;
+    }
+
+    /// <summary>One step of <see cref="CondTernaries"/> on a condition (also inside the right arm), or null.</summary>
+    private static string? BoolChoice(string c)
+    {
+      // !(a ? b : c): simplify inside, then negate
+      if (c.StartsWith("!(", StringComparison.Ordinal) && Enclosed(c.Substring(1)))
+      {
+        string inner = c.Substring(2, c.Length - 3);
+        string? si = BoolChoice(inner);
+        if (si == null) return null;
+        return DeMorgan("!(" + si + ")");
+      }
+      if (!SplitChoice(c, out string a, out string x, out string y))
+      {
+        // (a ? 0 : v) <= 0  ->  a ? 1 : v <= 0  (the constant arm compared right away), then as above
+        var cm = CmpConst.Match(c);
+        if (!cm.Success || !Enclosed(cm.Groups[1].Value)) return null;
+        string inner = cm.Groups[1].Value.Substring(1, cm.Groups[1].Value.Length - 2);
+        if (!SplitChoice(inner, out a, out x, out y) || !(IntLit.IsMatch(x) || IntLit.IsMatch(y))) return null;
+        string op = cm.Groups[2].Value, r = cm.Groups[3].Value;
+        string Arm(string v) => IntLit.IsMatch(v) ? (CmpEval(v, op, r) ? "1" : "0") : (IsPrimaryText(v) ? v : "(" + v + ")") + " " + op + " " + r;
+        string folded = a + " ? " + Arm(x) + " : " + Arm(y);
+        return BoolChoice(folded) ?? folded;
+      }
+      static string AndOp(string s) => HasTopLevel(s, " || ") || HasTopLevel(s, " ? ") ? "(" + s + ")" : s;
+      static string OrOp(string s) => HasTopLevel(s, " ? ") ? "(" + s + ")" : s;
+      // the right arm first (a ? 0 : b ? 1 : c)
+      string? yy = Enclosed(y) ? null : BoolChoice(y);
+      if (yy != null) y = yy;
+      if (x == "0") return AndOp(NegCond(a)) + " && " + AndOp(y);
+      if (x == "1") return OrOp(a) + " || " + OrOp(y);
+      if (y == "0") return AndOp(a) + " && " + AndOp(x);
+      if (y == "1") return OrOp(NegCond(a)) + " || " + OrOp(x);
+      return yy != null ? a + " ? " + x + " : " + y : null;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex CmpConst =
+      new System.Text.RegularExpressions.Regex(@"^(\(.+\)) (==|!=|<=|>=|<|>) (-?\d+|0x[0-7]?[0-9A-F]{1,7})$");
+    private static readonly System.Text.RegularExpressions.Regex IntLit =
+      new System.Text.RegularExpressions.Regex(@"^(-?\d{1,9}|0x[0-7]?[0-9A-F]{1,7})$");
+
+    private static bool CmpEval(string a, string op, string b)
+    {
+      static long V(string s) => s.StartsWith("0x", StringComparison.Ordinal) ? Convert.ToInt64(s.Substring(2), 16) : long.Parse(s, CultureInfo.InvariantCulture);
+      long x = V(a), y = V(b);
+      return op switch { "==" => x == y, "!=" => x != y, "<" => x < y, "<=" => x <= y, ">" => x > y, _ => x >= y };
+    }
+
+    /// <summary>Whether <paramref name="op"/> occurs outside brackets and string literals.</summary>
+    private static bool HasTopLevel(string s, string op)
+    {
+      int d = 0;
+      for (int i = 0; i < s.Length; i++)
+      {
+        char ch = s[i];
+        if (ch == '"') { int e = s.IndexOf('"', i + 1); if (e < 0) return false; i = e; continue; }
+        if (ch == '(' || ch == '[' || ch == '{') d++;
+        else if (ch == ')' || ch == ']' || ch == '}') d--;
+        else if (d == 0 && string.CompareOrdinal(s, i, op, 0, op.Length) == 0) return true;
+      }
+      return false;
+    }
+
+    /// <summary>"a ? x : y" at the top level (y may hold further choices) into its three parts.</summary>
+    private static bool SplitChoice(string s, out string a, out string x, out string y)
+    {
+      a = x = y = "";
+      int d = 0, q = -1, nest = 0;
+      for (int i = 0; i < s.Length; i++)
+      {
+        char ch = s[i];
+        if (ch == '"') { int e = s.IndexOf('"', i + 1); if (e < 0) return false; i = e; continue; }
+        if (ch == '(' || ch == '[' || ch == '{') { d++; continue; }
+        if (ch == ')' || ch == ']' || ch == '}') { d--; continue; }
+        if (d != 0) continue;
+        if (string.CompareOrdinal(s, i, " ? ", 0, 3) == 0)
+        {
+          if (q < 0) q = i; else nest++;
+          i += 2; continue;
+        }
+        if (q >= 0 && string.CompareOrdinal(s, i, " : ", 0, 3) == 0)
+        {
+          if (nest > 0) { nest--; i += 2; continue; }
+          a = s.Substring(0, q); x = s.Substring(q + 3, i - q - 3); y = s.Substring(i + 3);
+          // a condition with a lower-precedence operator at the top would have been bracketed
+          return a.Length > 0 && x.Length > 0 && y.Length > 0;
+        }
+      }
+      return false;
     }
 
     /// <summary>
@@ -1980,11 +2242,12 @@ namespace RageLib.GtaVI.Scripting
         else if (ch == ')' || ch == ']' || ch == '}') depth--;
         else if (depth == 0 && i + 3 < c.Length && c[i] == ' ')
         {
-          foreach (var op in new[] { "&&", "||", "==", "!=", "<=", ">=", "<", ">" })
+          foreach (var op in new[] { "&&", "||", "==", "!=", "<=", ">=", "<", ">", "?" })
             if (string.CompareOrdinal(c, i + 1, op, 0, op.Length) == 0 && i + 1 + op.Length < c.Length && c[i + 1 + op.Length] == ' ') { ops.Add((i + 1, op)); break; }
         }
       }
-      if (ops.Any(o => o.op is "&&" or "||")) return "!(" + c + ")";
+      // "a == b ? x : y" is not negated by flipping the comparison inside the condition
+      if (ops.Any(o => o.op is "&&" or "||" or "?")) return "!(" + c + ")";
       if (ops.Count == 1)
       {
         var (at, op) = ops[0];
@@ -2855,6 +3118,21 @@ namespace RageLib.GtaVI.Scripting
           defCount[v] = (defCount.TryGetValue(v, out int c) ? c : 0) + (d.Groups[3].Success ? 99 : 1);
         }
         var call = CallDef.Match(l);
+        // the call must be the whole value ("x = NATIVE(...);", maybe a field of it), not the test of a choice
+        // ("x = NATIVE(...) ? a : b;" is no NATIVE result)
+        if (call.Success)
+        {
+          int open = call.Index + call.Length - 1, d = 0, close = -1;
+          for (int q = open; q < l.Length && close < 0; q++)
+          {
+            if (l[q] == '"') { int e = l.IndexOf('"', q + 1); if (e < 0) break; q = e; continue; }
+            if (l[q] == '(') d++; else if (l[q] == ')' && --d == 0) close = q;
+          }
+          // (arithmetic on it keeps the name: "coords = GET_ENTITY_COORDS(e) + offset"; a test or choice does not)
+          string rest = close < 0 ? "" : l.Substring(close + 1);
+          if (close < 0 || new[] { " ? ", " == ", " != ", " < ", " > ", " <= ", " >= ", " && ", " || " }.Any(op => HasTopLevel(rest, op)))
+            call = System.Text.RegularExpressions.Match.Empty;
+        }
         if (call.Success)
         {
           string? n = NameFromNative(call.Groups[3].Value);
