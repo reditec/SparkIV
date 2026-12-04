@@ -306,6 +306,14 @@ VM model:
     functions. Locals are no longer named after a native that is only the test of a choice. `SPARKIV_NO_MERGED_INLINE=1`
     turns it off.
 
+21. **Struct copies through a temporary (2026-12-04).** Handles and other structs are passed as copies:
+    `tmp1 = {}; tmp1.m_0 = ped0.m_0; SetEntity(…, tmp1, 0);` (one field covering the whole temporary). When the copy is
+    read once, right after or after at most three statements that leave the source alone, the source goes into the
+    reader: `SetEntity(…, ped0, 0);` (`X.m_0` when X is not known to be that size). The source is a local whose address
+    is never taken (so no call can change it) or a field path read with nothing but the enclosing call before it.
+    93,143 such copies → 4,963 left, 15.79 M lines; with fewer reads, more locals get their native names (`prop2`,
+    `playerPed6`). `SPARKIV_NO_WHOLE_COPIES=1` turns it off.
+
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
     then structures. This is the generic sort helper every script carries (`while (left < right) { while

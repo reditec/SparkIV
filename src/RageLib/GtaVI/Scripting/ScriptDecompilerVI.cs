@@ -1323,12 +1323,100 @@ namespace RageLib.GtaVI.Scripting
         });
       // conditions joined by the passes above can hold new choices with a constant arm
       if (!NoChoicePasses && !NoMergedInline) CondTernaries(lines);
+      // tmpN = {}; tmpN.m_0 = X.m_0; f(tmpN)  ->  f(X)
+      if (!NoReadability && !NoWholeCopies) WholeCopies(lines);
       // locals named after the native that sets them (ped77, coords80)
       if (!NoLocalNames) NameLocals(lines);
       return string.Join("\n", lines);
     }
 
     private static readonly bool NoMergedInline = Environment.GetEnvironmentVariable("SPARKIV_NO_MERGED_INLINE") == "1";
+    private static readonly bool NoWholeCopies = Environment.GetEnvironmentVariable("SPARKIV_NO_WHOLE_COPIES") == "1";
+    private static readonly System.Text.RegularExpressions.Regex TmpZero =
+      new System.Text.RegularExpressions.Regex(@"^(\s*)(tmp\d+) = \{\};  // (\d+) slots?$");
+    private static readonly System.Text.RegularExpressions.Regex PlacePath =
+      new System.Text.RegularExpressions.Regex(@"^([A-Za-z_]\w*)((?:(?:->|\.)[a-z]{1,2}_[0-9A-F]+)*)$");
+
+    /// <summary>
+    /// A struct copied through a temporary and read once right after:
+    ///   tmpN = {};  // 2 slots
+    ///   tmpN.m_0 = X.m_0;  // 0x10 bytes     (one field that covers all of tmpN)
+    ///   f(tmpN);                           ->  f(X)   (X.m_0 when X is not known to be that size)
+    /// X is a local or a field path. Nothing can change X between the copy and the read: a local whose address is
+    /// never taken, or a field path read where at most the enclosing call runs before it in that statement.
+    /// </summary>
+    /// <summary>Whether a "localN[k]" in <paramref name="line"/> covers <paramref name="root"/> (local44 inside local43[3]).</summary>
+    private static bool SpansInto(string line, string root)
+    {
+      if (!root.StartsWith("local", StringComparison.Ordinal) || !int.TryParse(root.AsSpan(5), NumberStyles.None, CultureInfo.InvariantCulture, out int r)) return false;
+      foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(line, @"\blocal(\d+)\[(\d+)\]"))
+      {
+        int n = int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture), k = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+        if (n < r && n + k > r) return true;
+      }
+      return false;
+    }
+
+    private static void WholeCopies(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      string? all = null;
+      for (int i = 0; i + 2 < lines.Count; i++)
+      {
+        var a = TmpZero.Match(lines[i]);
+        if (!a.Success) continue;
+        string ind = a.Groups[1].Value, v = a.Groups[2].Value;
+        int k = int.Parse(a.Groups[3].Value, CultureInfo.InvariantCulture);
+        var b = System.Text.RegularExpressions.Regex.Match(lines[i + 1], "^" + ind + v + @"\.m_0 = (.+)\.m_0;  // 0x([0-9A-F]+) bytes$");
+        if (!b.Success || Convert.ToInt32(b.Groups[2].Value, 16) != k * 8) continue;
+        string x = b.Groups[1].Value;
+        var pm = PlacePath.Match(x);
+        if (!pm.Success) continue;
+        string root = pm.Groups[1].Value;
+        bool field = pm.Groups[2].Value.Length > 0;
+        var self = new System.Text.RegularExpressions.Regex(@"\b" + v + @"\b");
+        var rootRe = new System.Text.RegularExpressions.Regex(@"\b" + root + @"\b");
+        // the reader: the next statement, or one after up to three plain statements that leave X alone
+        int u = i + 2;
+        bool okGap = true;
+        while (u < lines.Count && u < i + 5 && !self.IsMatch(lines[u]))
+        {
+          string g = lines[u], gt = g.Trim();
+          if (Ind(g) != ind.Length || !gt.EndsWith(";", StringComparison.Ordinal) || gt.StartsWith("//", StringComparison.Ordinal) ||
+              IsCaseLine(g) || gt.StartsWith("return", StringComparison.Ordinal) || gt.Contains("goto ") || gt == "break;" || gt == "continue;" ||
+              rootRe.IsMatch(g) || (field && System.Text.RegularExpressions.Regex.IsMatch(g, @"[\w\])]\(")) || SpansInto(g, root)) { okGap = false; break; }
+          u++;
+        }
+        if (!okGap || u >= lines.Count || u >= i + 5) continue;
+        string next = lines[u];
+        if (Ind(next) != ind.Length) continue;
+        var um = self.Matches(next);
+        if (um.Count != 1) continue;
+        int at = um[0].Index;
+        if (at > 0 && (next[at - 1] == '&' || next[at - 1] == '.')) continue;
+        // read nowhere else further down
+        bool later = false;
+        for (int q = u + 1; q < lines.Count && !later; q++) later = self.IsMatch(lines[q]);
+        if (later) continue;
+        all ??= string.Join("\n", lines);
+        if (!field)
+        {
+          // a local or argument whose address goes nowhere: only a statement can change it
+          if (all.Contains("&" + root) || !(root.StartsWith("local", StringComparison.Ordinal) || root.StartsWith("arg", StringComparison.Ordinal) ||
+                                            System.Text.RegularExpressions.Regex.IsMatch(root, @"^[a-z][A-Za-z]*\d+$"))) continue;
+          // the read must not be the target of the statement itself
+          if (System.Text.RegularExpressions.Regex.IsMatch(next.TrimStart(), @"^" + root + @"\b[^=]*= ")) continue;
+        }
+        else if (System.Text.RegularExpressions.Regex.Matches(next.Substring(0, at), @"[\w\])]\(").Count > 1) continue;
+        // the whole of X when X is that size (set as X[k] somewhere), else its first k slots
+        bool whole = !field && System.Text.RegularExpressions.Regex.IsMatch(all, @"\b" + root + @"\[" + k.ToString(CultureInfo.InvariantCulture) + @"\] = ");
+        string repl = whole ? x : x + ".m_0";
+        lines[u] = next.Substring(0, at) + repl + next.Substring(at + v.Length);
+        lines.RemoveRange(i, 2);
+        all = null;
+        i--;
+      }
+    }
     private static readonly System.Text.RegularExpressions.Regex MergedDef =
       new System.Text.RegularExpressions.Regex(@"^(\s*)(s\d+) = (.+);$");
 
