@@ -1325,6 +1325,18 @@ namespace RageLib.GtaVI.Scripting
       if (!NoChoicePasses && !NoMergedInline) CondTernaries(lines);
       // tmpN = {}; tmpN.m_0 = X.m_0; f(tmpN)  ->  f(X)
       if (!NoReadability && !NoWholeCopies) WholeCopies(lines);
+      // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
+      if (!NoReadability)
+      {
+        int last = lines.Count - 1;
+        while (last >= 0 && lines[last].Trim().Length == 0) last--;
+        if (last >= 0 && lines[last] == "    return;")
+        {
+          int prev = last - 1;
+          while (prev >= 0 && lines[prev].Trim().Length == 0) prev--;
+          if (prev < 0 || !LabelLine.IsMatch(lines[prev])) lines.RemoveAt(last);
+        }
+      }
       // locals named after the native that sets them (ped77, coords80)
       if (!NoLocalNames) NameLocals(lines);
       return string.Join("\n", lines);

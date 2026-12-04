@@ -312,7 +312,8 @@ VM model:
     reader: `SetEntity(…, ped0, 0);` (`X.m_0` when X is not known to be that size). The source is a local whose address
     is never taken (so no call can change it) or a field path read with nothing but the enclosing call before it.
     93,143 such copies → 4,963 left, 15.79 M lines; with fewer reads, more locals get their native names (`prop2`,
-    `playerPed6`). `SPARKIV_NO_WHOLE_COPIES=1` turns it off.
+    `playerPed6`). `SPARKIV_NO_WHOLE_COPIES=1` turns it off. The `return;` a void function ends with is left out too
+    (kept after a label): 15.52 M lines.
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
