@@ -288,6 +288,14 @@ VM model:
     `SPARKIV_HASH_BREAK_OLD=1` gives the old output for comparison. The passes that move blocks into switch arms
     (hash switches, switch joins) also look for the one-line form `if (c) break;` now, not only a bare `break;`.
 
+19. **Broken text from three passes (2026-12-04, correctness fixes found by a new bracket check).**
+    - Negations stripped an outer `(`...`)` that did not belong together: `(p->q_110)->m07(x) != 0` became
+      `p->q_110)->m07(x != 0` (2,416 lines in 396 story scripts).
+    - The hash switch pass took a compound test `if (v == 0x67 && w - 0x69 > 1) goto L` as `case 0x67 && w - 0x69 > 1:`
+      (14 cases); only constants are case keys now.
+    - A case key with a `:` in a string (`joaat("pack:/gameplay@…")`) was cut at the colon when a switch was re-read.
+    - `tools/DecompilerCheck` now counts lines whose brackets do not pair up and fails on them.
+
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
     then structures. This is the generic sort helper every script carries (`while (left < right) { while

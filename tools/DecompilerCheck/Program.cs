@@ -180,7 +180,8 @@ static class Program
             Directory.CreateDirectory(dump);
             foreach (var kv in texts) File.WriteAllText(Path.Combine(dump, kv.Key + ".c"), kv.Value);
         }
-        int problems = stats.MissingLabels > 0 || stats.DanglingElse > 0 || stats.StrayBreaks > 0 || stats.Unbalanced > 0 || stats.Errors > 0 ? 1 : 0;
+        int problems = stats.MissingLabels > 0 || stats.DanglingElse > 0 || stats.StrayBreaks > 0 || stats.Unbalanced > 0 || stats.Errors > 0 ||
+                       stats.BadBrackets > 0 ? 1 : 0;
         if (compare)
         {
             // the same with the merged-value passes off: those passes only move and copy code, so every function must
@@ -217,9 +218,10 @@ static class Program
     sealed class Stats
     {
         public long Lines, Functions, Gotos, Labels, MissingLabels, DanglingElse, StrayBreaks, Unbalanced, DeadAfterJump,
-                    Underflows, FailedFunctions, FunctionsWithGoto, Errors;
+                    Underflows, FailedFunctions, FunctionsWithGoto, Errors, BadBrackets;
         public void Add(Stats o)
         {
+            BadBrackets += o.BadBrackets;
             Lines += o.Lines; Functions += o.Functions; Gotos += o.Gotos; Labels += o.Labels; MissingLabels += o.MissingLabels;
             DanglingElse += o.DanglingElse; StrayBreaks += o.StrayBreaks; Unbalanced += o.Unbalanced;
             DeadAfterJump += o.DeadAfterJump; Underflows += o.Underflows; FailedFunctions += o.FailedFunctions;
@@ -262,7 +264,8 @@ static class Program
         Console.WriteLine($"{what}: {s.Lines:N0} lines, {s.Functions:N0} functions ({100.0 * (s.Functions - s.FunctionsWithGoto) / Math.Max(1, s.Functions):F1} % without goto), " +
                           $"{s.Gotos:N0} gotos, {s.Labels:N0} labels, {s.Underflows:N0} unresolved stack slots, {s.FailedFunctions} failed functions, {s.Errors} errors");
         Console.WriteLine($"  checks: gotos to missing labels {s.MissingLabels}, else without if {s.DanglingElse}, " +
-                          $"break outside loop/switch {s.StrayBreaks}, unbalanced functions {s.Unbalanced}, lines after a jump {s.DeadAfterJump}");
+                          $"break outside loop/switch {s.StrayBreaks}, unbalanced functions {s.Unbalanced}, lines with unpaired brackets {s.BadBrackets}, " +
+                          $"lines after a jump {s.DeadAfterJump}");
     }
 
     // ---------------------------------------------------------------- structural checks
@@ -349,6 +352,12 @@ static class Program
                             s.DeadAfterJump++;
                     }
                 }
+                // brackets that do not pair up within the line (string literals and the trailing comment skipped)
+                if (!BracketsPair(t))
+                {
+                    s.BadBrackets++;
+                    if (s.BadBrackets <= 3) Console.WriteLine("  brackets: " + (t.Length > 120 ? t[..120] : t));
+                }
                 // break with no loop or switch around it
                 if (t == "break;" || t.EndsWith(") break;", StringComparison.Ordinal))
                 {
@@ -369,5 +378,27 @@ static class Program
             s.Gotos += gotos;
             if (gotos > 0) s.FunctionsWithGoto++;
         }
+    }
+
+    /// <summary>Whether (), [] and {} pair up in one statement line ("..." literals and a "// ..." tail skipped).</summary>
+    static bool BracketsPair(string t)
+    {
+        var st = new Stack<char>();
+        for (int i = 0; i < t.Length; i++)
+        {
+            char c = t[i];
+            if (c == '"') { int e = t.IndexOf('"', i + 1); if (e < 0) return false; i = e; continue; }
+            if (c == '/' && i + 1 < t.Length && t[i + 1] == '/') break;
+            if (c is '(' or '[' or '{') st.Push(c);
+            else if (c is ')' or ']' or '}')
+            {
+                // a lone brace line closes a block opened on another line
+                if (st.Count == 0) { if (c == '}' && (t == "}" || t.StartsWith("} while", StringComparison.Ordinal))) continue; return false; }
+                char o = st.Pop();
+                if ((o, c) is not (('(', ')') or ('[', ']') or ('{', '}'))) return false;
+            }
+        }
+        // "{" alone opens a block
+        return st.Count == 0 || t == "{";
     }
 }

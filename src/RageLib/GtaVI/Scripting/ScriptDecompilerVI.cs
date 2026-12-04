@@ -1496,6 +1496,8 @@ namespace RageLib.GtaVI.Scripting
         }
         if (end < 0 || def == null || cases.Count < 3 || (les == 0 && cases.Count < 4)) continue;
         if (cases.Select(c => c.k).Distinct().Count() != cases.Count) continue;
+        // every key must be a constant: "if (v == 0x67 && w - 0x69 > 1) goto L" is a compound test, not a case
+        if (cases.Any(c => !SimpleCaseKey.IsMatch(c.k))) continue;
         // a "break;" in the tree leaves the loop or switch around it; inside the new switch it would only leave the
         // switch and go on after it (a leaf "if (v == K) break;" as well)
         if (!HashBreakOld && (def == "break;" || leafBreak)) continue;
@@ -1604,6 +1606,10 @@ namespace RageLib.GtaVI.Scripting
     internal static string RunTextPasses(string text) => InlineTemps(text.Replace("\r\n", "\n"));
 
     private static readonly bool HashBreakOld = Environment.GetEnvironmentVariable("SPARKIV_HASH_BREAK_OLD") == "1";
+
+    /// <summary>A case key the hash switch pass may use: a number, hash, joaat("..."), (1 &lt;&lt; n) or key(...).</summary>
+    private static readonly System.Text.RegularExpressions.Regex SimpleCaseKey = new System.Text.RegularExpressions.Regex(
+      @"^(?:-?\d+|0x[0-9A-Fa-f]+|-?\d+\.\d+(?:E[+-]?\d+)?f|joaat\(""[^""]*""\)|\(\d+ << \d+\)|key\(0x[0-9A-F]+, (?:0x[0-9A-F]+|""[^""]*"")\))$");
 
     /// <summary>
     /// Whether lines <paramref name="from"/>..<paramref name="to"/> hold a break ("break;" or "if (c) break;") that
@@ -2355,10 +2361,10 @@ namespace RageLib.GtaVI.Scripting
         if (li == ind + 4 && (t.StartsWith("case ", StringComparison.Ordinal) || t.StartsWith("default:", StringComparison.Ordinal)))
         {
           if (cur == null || cur.Body.Count > 0) { cur = new SwitchArm(); arms.Add(cur); }
-          // "case a: case b: stmt;"  (labels and an inline statement)
-          var m = System.Text.RegularExpressions.Regex.Match(t, @"^((?:(?:case [^:]+|default):\s*)+)(.*)$");
+          // "case a: case b: stmt;"  (labels and an inline statement; a ':' inside a string literal is part of the key)
+          var m = System.Text.RegularExpressions.Regex.Match(t, @"^((?:(?:case (?:[^:""]|""[^""]*"")+|default):\s*)+)(.*)$");
           if (!m.Success) return -1;
-          foreach (System.Text.RegularExpressions.Match lm in System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, @"(case [^:]+|default):"))
+          foreach (System.Text.RegularExpressions.Match lm in System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, @"(case (?:[^:""]|""[^""]*"")+|default):"))
             cur.Labels.Add(lm.Value);
           if (m.Groups[2].Value.Length > 0) cur.Body.Add(m.Groups[2].Value);
           continue;
@@ -3960,12 +3966,29 @@ namespace RageLib.GtaVI.Scripting
       return false;
     }
 
+    /// <summary>
+    /// Whether the bracket that opens <paramref name="s"/> is the one that closes it: "(a && b)" yes, "(p)->f(x)" and
+    /// "(a) || (b)" no (string literals are skipped).
+    /// </summary>
+    private static bool Enclosed(string s)
+    {
+      if (s.Length < 2 || s[0] != '(' || s[s.Length - 1] != ')') return false;
+      int d = 0;
+      for (int i = 0; i < s.Length; i++)
+      {
+        if (s[i] == '"') { int e = s.IndexOf('"', i + 1); if (e < 0) return false; i = e; continue; }
+        if (s[i] == '(') d++; else if (s[i] == ')') d--;
+        if (d == 0 && i < s.Length - 1) return false;
+      }
+      return d == 0;
+    }
+
     private static string NotText(string c)
     {
       if (c.StartsWith("!", StringComparison.Ordinal) && !c.StartsWith("!=", StringComparison.Ordinal))
       {
         string inner = c.Substring(1);
-        if (inner.StartsWith("(", StringComparison.Ordinal) && inner.EndsWith(")", StringComparison.Ordinal)) inner = inner.Substring(1, inner.Length - 2);
+        if (Enclosed(inner)) inner = inner.Substring(1, inner.Length - 2);
         return inner;
       }
       return c.All(ch => char.IsLetterOrDigit(ch) || ch == '_' || ch == '.' || ch == '>' || ch == '-') ? "!" + c : "!(" + c + ")";
@@ -4362,7 +4385,7 @@ namespace RageLib.GtaVI.Scripting
       if (c.P == Expr.Unary && c.T.StartsWith("!", StringComparison.Ordinal) && !c.T.StartsWith("!=", StringComparison.Ordinal))
       {
         string inner = c.T.Substring(1);
-        return inner.StartsWith("(", StringComparison.Ordinal) && inner.EndsWith(")", StringComparison.Ordinal) ? inner.Substring(1, inner.Length - 2) : inner;
+        return Enclosed(inner) ? inner.Substring(1, inner.Length - 2) : inner;
       }
       return "!" + Expr.Wrap(c, Expr.Unary);
     }
