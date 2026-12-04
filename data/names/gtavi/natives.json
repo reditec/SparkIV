@@ -113,7 +113,7 @@
   "0x3CD34B701F635079": {
    "name": "GET_ENTITY_ROTATION",
    "confidence": "likely",
-   "comment": "Arg(ped).Arg(2)"
+   "comment": "Arg(ped).Arg(2); live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): with order 2: rotation 0, 0, 0.683 while GET_ENTITY_HEADING gave 0.6826: z in radians like the heading."
   },
   "0x46F179E0F2F92ADD": {
    "name": "SET_ENTITY_CAN_BE_DAMAGED",
@@ -144,8 +144,8 @@
   },
   "0x58378840A04BF80F": {
    "name": "SET_ENTITY_LOD_DIST",
-   "confidence": "guess",
-   "comment": "writes ent+0x88 u16; getter 0xD56B797C20DBF2F3"
+   "confidence": "confirmed",
+   "comment": "writes ent+0x88 u16; getter 0xD56B797C20DBF2F3; live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): set 350, GET_ENTITY_LOD_DIST read 350, restored 300."
   },
   "0x5ACC207E04945AEF": {
    "name": "GET_ENTITY_SPEED",
@@ -169,7 +169,7 @@
   "0x6C660BB25792A0F9": {
    "name": "GET_ENTITY_COORDS",
    "confidence": "confirmed",
-   "comment": "live 2026-11-26; live 2026-11-30 (Xbox Series build, Lua script hook, called on the frame thread): the player's position, changing while walking; the result is 16 bytes, floats x, y, z at 0, 4, 8."
+   "comment": "live 2026-11-26; live 2026-11-30 (Xbox Series build, a Lua script hook, called on the frame thread): the player's position, changing while walking; the result is 16 bytes, floats x, y, z at 0, 4, 8."
   },
   "0x6DEF2C9A2589560C": {
    "name": "GET_ENTITY_MODEL",
@@ -188,8 +188,8 @@
   },
   "0x8A3BB2FCB3507760": {
    "name": "SET_ENTITY_COORDS",
-   "confidence": "guess",
-   "comment": "(entity, vector3, 0, 1, 1, float -1.0); often followed by SET_ENTITY_HEADING. RDR2 SET_ENTITY_COORDS(entity, x, y, z, xAxis, yAxis, zAxis, clearArea); GTA VI ends with a float. Source: story-script usage (SparkIV, tools/re/gtavi_script/usage)."
+   "confidence": "confirmed",
+   "comment": "(entity, vector3, 0, 1, 1, float -1.0); often followed by SET_ENTITY_HEADING. RDR2 SET_ENTITY_COORDS(entity, x, y, z, xAxis, yAxis, zAxis, clearArea); GTA VI ends with a float. Source: story-script usage (SparkIV, tools/re/gtavi_script/usage). Live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): moves the entity by exactly the vector given (player +1.5 m x three times; 3 m to his right while in a boat, seen in the game); takes effect at the next update (1 to 10 ticks later), so a read in the same tick still gives the old position."
   },
   "0x91692E90E3664484": {
    "name": "SET_ENTITY_VELOCITY",
@@ -198,8 +198,8 @@
   },
   "0x91D0AAF83DCF226A": {
    "name": "GET_ENTITY_HEADING",
-   "confidence": "likely",
-   "comment": "live 2026-11-30 (Xbox Series build, Lua script hook, called on the frame thread): a float that changes while the player turns, 0.51 to 2.62 seen: looks like radians, not degrees as in GTA V."
+   "confidence": "confirmed",
+   "comment": "live 2026-11-30 (Xbox Series build, a Lua script hook, called on the frame thread): a float that changes while the player turns, 0.51 to 2.62 seen: looks like radians, not degrees as in GTA V. Live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): radians, 0 to 2 pi (2.2486, 3.9034, 5.4846 seen), with GET_ENTITY_FORWARD_VECTOR = (-sin h, cos h)."
   },
   "0x95BE623A0D24F67E": {
    "name": "GET_ENTITY_SPEED_VECTOR",
@@ -211,8 +211,8 @@
   },
   "0xA44F6468DBED263F": {
    "name": "GET_ENTITY_FORWARD_VECTOR",
-   "confidence": "guess",
-   "comment": "matrix row +0x50"
+   "confidence": "confirmed",
+   "comment": "matrix row +0x50; live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): equals (-sin h, cos h) of GET_ENTITY_HEADING h in radians (9 samples while turning); used to place the player 3 m to his right, which the user saw."
   },
   "0xAE9F3C41A9C67419": {
    "name": "GET_ENTITY_UPRIGHT_VALUE",
@@ -227,7 +227,7 @@
   "0xBA3B9AE430D463F9": {
    "name": "SET_ENTITY_HEADING",
    "confidence": "likely",
-   "comment": "Arg(me).Arg(90.0f); live: no effect"
+   "comment": "Arg(me).Arg(90.0f); live: no effect; live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): no change within 12 ticks after (player, 90.0), twice, the player in a mission scene; still open."
   },
   "0xBE5526B5EF621C25": {
    "name": "IS_ENTITY_UPSIDEDOWN",
@@ -250,7 +250,8 @@
   },
   "0xD56B797C20DBF2F3": {
    "name": "GET_ENTITY_LOD_DIST",
-   "confidence": "guess"
+   "confidence": "confirmed",
+   "comment": "live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): read 300, after SET_ENTITY_LOD_DIST(350) 350."
   },
   "0xF7D1A79123E63D77": {
    "name": "SET_ENTITY_AS_MISSION_ENTITY",
@@ -818,8 +819,8 @@
   },
   "0x1D4867B52FB3052E": {
    "name": "GET_MAX_WANTED_LEVEL",
-   "confidence": "likely",
-   "comment": "returns g_MaxWantedLevel"
+   "confidence": "confirmed",
+   "comment": "returns g_MaxWantedLevel; live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): 6, after SET_MAX_WANTED_LEVEL(3) 3, restored 6."
   },
   "0x26A8372BB81C7A4F": {
    "name": "PLAYER_ID",
@@ -839,7 +840,7 @@
   "0x6471F11FF69D8A77": {
    "name": "PLAYER_PED_ID",
    "confidence": "confirmed",
-   "comment": "live 2026-11-26; live 2026-11-30 (Xbox Series build, Lua script hook, called on the frame thread): a 16-byte handle (2 slots), all zero while the game loads, then constant."
+   "comment": "live 2026-11-26; live 2026-11-30 (Xbox Series build, a Lua script hook, called on the frame thread): a 16-byte handle (2 slots), all zero while the game loads, then constant."
   },
   "0x6BB683FC651CCE47": {
    "name": "_GET_PLAYER_CHARACTER_NAME_HASH",
@@ -962,7 +963,7 @@
   "0x6B56EBD5447CE98C": {
    "name": "_GET_HASH_OF_THREAD",
    "confidence": "guess",
-   "comment": "(int thread id) -> hash; takes GET_ID_OF_THIS_THREAD(), the result is used as a location set like \"intro\"/\"global\". Source: story-script usage (SparkIV, tools/re/gtavi_script/usage)."
+   "comment": "(int thread id) -> hash; takes GET_ID_OF_THIS_THREAD(), the result is used as a location set like \"intro\"/\"global\". Source: story-script usage (SparkIV, tools/re/gtavi_script/usage). Live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): NOT the script name hash of a thread: 0 for story000's id 8, 0x489B8C77 for introboatchase's id 26; ids 1 to 40 gave 2, 0xFC6B93F0, 0xF68A1307, 0x2E0643DC, 1, 0x280, 0x7FF9, -1, 1, 0x33824F3B. The name is probably wrong."
   },
   "0x6E17E8E6D54EB2D2": {
    "name": "_CANCEL_DELAYED_CALLBACK",
@@ -986,8 +987,8 @@
   },
   "0x9410969FAAADA3CB": {
    "name": "GET_ID_OF_THIS_THREAD",
-   "confidence": "guess",
-   "comment": "() -> int; passed to _GET_HASH_OF_THREAD and other per-script natives. Source: story-script usage (SparkIV, tools/re/gtavi_script/usage)."
+   "confidence": "confirmed",
+   "comment": "() -> int; passed to _GET_HASH_OF_THREAD and other per-script natives. Source: story-script usage (SparkIV, tools/re/gtavi_script/usage). Live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): 8 in story000's context, 26 in introboatchase's: the id the game's own current-script lookup gives for them."
   },
   "0x972F65B47FA3C102": {
    "name": "_ADD_LOD_EVENT_CALLBACK",
@@ -998,6 +999,11 @@
    "name": "_REQUEST_SCRIPT_SYSTEM",
    "confidence": "guess",
    "comment": "(struct hash system: modshop, gasstation, microgames) -> int; called when a script object starts (method m08 with GET_ID_OF_THIS_THREAD), its counterpart _RELEASE_SCRIPT_SYSTEM when it stops (m09). Source: story-script usage round 3 (SparkIV, tools/re/gtavi_script/usage/natusage3.py)."
+  },
+  "0xA3D9B69F43D36D80": {
+   "name": "GET_HASH_OF_THIS_SCRIPT_NAME",
+   "confidence": "confirmed",
+   "comment": "() -> the joaat hash of the name of the script that calls it (GTA V name); live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): 0x5B5EEFFE = joaat(\"story000\") in story000's context, 0x72E73A29 = joaat(\"introboatchase\") in introboatchase's. Faults without a running script (frame thread). Scripts wrap the result as a struct hash (3,600 calls in the story scripts)."
   },
   "0xA64EB6AE4C2C9799": {
    "name": "_ADD_EVENT_CALLBACK",
@@ -1264,12 +1270,13 @@
   },
   "0x3ABB7F5A20D02869": {
    "name": "GET_CLOCK_DAY_OF_MONTH",
-   "confidence": "likely"
+   "confidence": "confirmed",
+   "comment": "live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): SET_CLOCK_DATE(15, 7, 2019) then read back the day (22.6.2019 -> 15.7.2019, restored)."
   },
   "0x3D4E6E6637D30DF7": {
    "name": "GET_CLOCK_HOURS",
    "confidence": "confirmed",
-   "comment": "live 2026-11-30 (Xbox Series build, Lua script hook, called on the frame thread): matches the HUD clock. The getter reads the first of three adjacent ints (hours, minutes, seconds)."
+   "comment": "live 2026-11-30 (Xbox Series build, a Lua script hook, called on the frame thread): matches the HUD clock. The getter reads the first of three adjacent ints (hours, minutes, seconds)."
   },
   "0x4358CD16B414BD51": {
    "name": "GET_PREV_WEATHER_TYPE_HASH_NAME",
@@ -1278,11 +1285,12 @@
   "0x47DC2440B1E9DDCE": {
    "name": "GET_CLOCK_MINUTES",
    "confidence": "confirmed",
-   "comment": "live 2026-11-30 (Xbox Series build, Lua script hook, called on the frame thread): matches the HUD clock. The int after GET_CLOCK_HOURS'."
+   "comment": "live 2026-11-30 (Xbox Series build, a Lua script hook, called on the frame thread): matches the HUD clock. The int after GET_CLOCK_HOURS'."
   },
   "0x73B5B7451EC9235D": {
    "name": "GET_CLOCK_YEAR",
-   "confidence": "likely"
+   "confidence": "confirmed",
+   "comment": "live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): SET_CLOCK_DATE(15, 7, 2019) then read back the year (22.6.2019 -> 15.7.2019, restored)."
   },
   "0x804CFF89B22FD2B3": {
    "name": "GET_CLOCK_DAY_OF_WEEK",
@@ -1290,7 +1298,8 @@
   },
   "0x86154E53D2BB1703": {
    "name": "GET_CLOCK_MONTH",
-   "confidence": "likely"
+   "confidence": "confirmed",
+   "comment": "live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): SET_CLOCK_DATE(15, 7, 2019) then read back the month (22.6.2019 -> 15.7.2019, restored)."
   },
   "0x9AFE13AD1B3472ED": {
    "name": "GET_MILLISECONDS_PER_GAME_MINUTE",
@@ -1304,8 +1313,8 @@
   },
   "0x9D4A0F7F49EFE541": {
    "name": "GET_CLOCK_SECONDS",
-   "confidence": "likely",
-   "comment": "live 2026-11-30 (Xbox Series build, Lua script hook, called on the frame thread): 0-59, the int after GET_CLOCK_MINUTES'; the HUD shows no seconds to compare with."
+   "confidence": "confirmed",
+   "comment": "live 2026-11-30 (Xbox Series build, a Lua script hook, called on the frame thread): 0-59, the int after GET_CLOCK_MINUTES'; the HUD shows no seconds to compare with. Live 2026-12-04 (Xbox Series build, Lua script hook, run in a game script's context): SET_CLOCK_TIME(h, m, 40, 0) then read 40."
   },
   "0xA9D6BE1DFD52CF6D": {
    "name": "SET_CLOCK_DATE",
