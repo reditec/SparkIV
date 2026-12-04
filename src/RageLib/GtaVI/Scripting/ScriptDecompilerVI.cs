@@ -3356,6 +3356,10 @@ namespace RageLib.GtaVI.Scripting
         if (!m.Success) continue;
         string ind = m.Groups[1].Value, x = m.Groups[2].Value;
         if (!Num(m.Groups[3].Value, out uint k)) continue;
+        // an 8- or 16-bit field keeps only the low bits of what is stored: only values that fit compare as written
+        var fm = System.Text.RegularExpressions.Regex.Match(x, @"(?:->|\.)(s?[bw])_[0-9A-F]+$");
+        uint limit = !fm.Success ? uint.MaxValue : fm.Groups[1].Value.EndsWith("b", StringComparison.Ordinal) ? 0x7Fu : 0x7FFFu;
+        if (k > limit) continue;
         string next = lines[i + 1];
         if (Ind(next) != ind.Length) continue;
         // switch (x) right after: only the arm for k runs (late, on structured switches: an arm that is only a jump
@@ -3397,7 +3401,7 @@ namespace RageLib.GtaVI.Scripting
           continue;
         }
         var t = System.Text.RegularExpressions.Regex.Match(next.Trim(), @"^if \(" + System.Text.RegularExpressions.Regex.Escape(x) + @" (==|!=) (-?\d+|0x[0-9A-F]+)\)(?: (.+))?$");
-        if (!t.Success || !Num(t.Groups[2].Value, out uint c)) continue;
+        if (!t.Success || !Num(t.Groups[2].Value, out uint c) || c > limit) continue;
         bool v = t.Groups[1].Value == "==" ? k == c : k != c;
         if (t.Groups[3].Success)
         {
