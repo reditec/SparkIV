@@ -57,17 +57,14 @@ void returnTail(arg0)
 {
     if (arg0->a)
     {
-        if (arg0->b)
+        if (!arg0->b)
         {
-            x();
-            if (!arg0->c && !arg0->d)
-            {
-                r1();
-                r2();
-                return;
-            }
+            r1();
+            r2();
+            return;
         }
-        else
+        x();
+        if (!arg0->c && !arg0->d)
         {
             r1();
             r2();

@@ -353,6 +353,12 @@ VM model:
     `x ? x : 0` and `a == b ? 1 : 0` as whole operands are also printed as `x` and `a == b`.
     `SPARKIV_NO_THREAD_CONSTS=1` turns the merge step off.
 
+25. **Early exits (2026-12-04).** `if (c) { A } else { B; return; }` becomes `if (!c) { B; return; } A` when the else
+    block leaves (return, goto, break or continue at its own level) and the then block does not: A loses a level of
+    nesting. A condition with <, <=, > or >= is turned around as `!(...)`, not by flipping the operator (a float
+    NaN makes both a < b and a >= b false). 14.92 M lines; the same calls in every function.
+    `SPARKIV_NO_EARLY_EXITS=1` turns it off.
+
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
     then structures. This is the generic sort helper every script carries (`while (left < right) { while

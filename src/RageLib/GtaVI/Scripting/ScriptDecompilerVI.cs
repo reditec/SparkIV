@@ -1344,6 +1344,8 @@ namespace RageLib.GtaVI.Scripting
       if (!NoReadability && !NoConstStores) ConstStoreTests(lines, switches: true);
       // if (c) { ...; s0 = 0; } else { ...; s0 = 1; }  if (!s0) return 0;  ->  the test's statement in its branch
       if (!NoReadability && !NoThreadConsts) ThreadConstMerges(lines);
+      // if (c) { A } else { B; return; }  ->  if (!c) { B; return; } A
+      if (!NoReadability && !NoEarlyExits) EarlyExits(lines);
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -3475,6 +3477,59 @@ namespace RageLib.GtaVI.Scripting
     }
 
     private static readonly bool NoThreadConsts = Environment.GetEnvironmentVariable("SPARKIV_NO_THREAD_CONSTS") == "1";
+    private static readonly bool NoEarlyExits = Environment.GetEnvironmentVariable("SPARKIV_NO_EARLY_EXITS") == "1";
+
+    /// <summary>
+    /// if (c) { A } else { B; return; }  ->  if (!c) { B; return; }  A
+    /// when the else block leaves (ends in return, goto, break or continue at its own level) and the then block does
+    /// not: the code after the if runs only after A either way, and A loses one level of nesting. An "else if" chain
+    /// stays. Returns true if anything changed.
+    /// </summary>
+    private static bool EarlyExits(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      bool changed = false;
+      for (int i = 0; i < lines.Count; i++)
+      {
+        string head = lines[i].TrimStart();
+        if (!head.StartsWith("if (", StringComparison.Ordinal) || !head.EndsWith(")", StringComparison.Ordinal)) continue;
+        int k = Ind(lines[i]);
+        // not the inner if of an "else if" (its text starts with "else if")
+        if (i + 1 >= lines.Count || lines[i + 1].Trim() != "{" || Ind(lines[i + 1]) != k) continue;
+        int c = i + 2;
+        while (c < lines.Count && !(lines[c].Trim() == "}" && Ind(lines[c]) == k)) c++;
+        if (c + 2 >= lines.Count || lines[c + 1].Trim() != "else" || Ind(lines[c + 1]) != k || lines[c + 2].Trim() != "{") continue;
+        int e = c + 3;
+        while (e < lines.Count && !(lines[e].Trim() == "}" && Ind(lines[e]) == k)) e++;
+        if (e >= lines.Count) continue;
+        // the last statement of each block at its own level
+        int lt = c - 1; while (lt > i + 1 && lines[lt].Trim().Length == 0) lt--;
+        int le = e - 1; while (le > c + 2 && lines[le].Trim().Length == 0) le--;
+        if (le <= c + 2 || lt <= i + 1) continue;
+        bool elseLeaves = Ind(lines[le]) == k + 4 && IsTerminator(lines[le].Trim());
+        bool thenLeaves = Ind(lines[lt]) == k + 4 && IsTerminator(lines[lt].Trim());
+        if (!elseLeaves || thenLeaves) continue;
+        // a label in the then block would move one level out: fine for gotos, but keep the indentation rule simple
+        var thenB = lines.GetRange(i + 2, c - i - 2);
+        if (thenB.Any(x => LabelLine.IsMatch(x))) continue;
+        var elseB = lines.GetRange(c + 3, e - c - 3);
+        string cond = head.Substring(4, head.Length - 5);
+        string pad = new string(' ', k);
+        // a < b turned around is !(a < b), not a >= b (a float NaN makes both false)
+        bool relational = new[] { " < ", " <= ", " > ", " >= " }.Any(op => cond.Contains(op));
+        string neg = relational ? (cond.StartsWith("!(", StringComparison.Ordinal) && Enclosed(cond.Substring(1)) ? cond.Substring(2, cond.Length - 3)
+                                   : "!(" + cond + ")")
+                                : NegCond(cond);
+        var outL = new List<string> { pad + "if (" + neg + ")", pad + "{" };
+        outL.AddRange(elseB);
+        outL.Add(pad + "}");
+        outL.AddRange(thenB.Select(x => x.Length == 0 ? "" : x.Substring(Math.Min(4, Ind(x)))));
+        lines.RemoveRange(i, e + 1 - i);
+        lines.InsertRange(i, outL);
+        changed = true;
+      }
+      return changed;
+    }
 
     /// <summary>
     /// A merged value that is a constant in each branch and tested once right after:
