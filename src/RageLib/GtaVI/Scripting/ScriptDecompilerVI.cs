@@ -1439,7 +1439,7 @@ namespace RageLib.GtaVI.Scripting
     }
 
     private static readonly System.Text.RegularExpressions.Regex MergedAlias =
-      new System.Text.RegularExpressions.Regex(@"^(\s*)(s\d+) = (arg\d+|obj\d+|local\d+);$");
+      new System.Text.RegularExpressions.Regex(@"^(\s*)(s\d+) = (arg\d+|obj\d+|local\d+|(?:arg|local|obj)\d+(?:->[a-z]{1,2}_[0-9A-F]+)+);$");
 
     /// <summary>
     /// "sN = X;" where X does not change in the function after it (an argument never written, objN written once by
@@ -1457,19 +1457,23 @@ namespace RageLib.GtaVI.Scripting
         var m = MergedAlias.Match(lines[i]);
         if (!m.Success) continue;
         string ind = m.Groups[1].Value, v = m.Groups[2].Value, x = m.Groups[3].Value;
-        if (all.Contains("&" + x) || all.Contains("&" + v)) continue;
-        int xw = Writes(all, x);
-        if (x.StartsWith("arg", StringComparison.Ordinal) ? xw != 0
-            : x.StartsWith("obj", StringComparison.Ordinal) ? xw != 1 || !System.Text.RegularExpressions.Regex.IsMatch(all, @"(?m)^\s*" + x + @" = new ")
+        // a field path (arg0->q_140) stands for a read of memory: its base must not change, and nothing in the
+        // stretch may call or write memory (see below)
+        bool fieldPath = x.Contains("->");
+        string src = fieldPath ? x.Substring(0, x.IndexOf("->", StringComparison.Ordinal)) : x;
+        if (all.Contains("&" + src) || all.Contains("&" + v)) continue;
+        int xw = Writes(all, src);
+        if (src.StartsWith("arg", StringComparison.Ordinal) ? xw != 0
+            : src.StartsWith("obj", StringComparison.Ordinal) ? xw != 1 || !System.Text.RegularExpressions.Regex.IsMatch(all, @"(?m)^\s*" + src + @" = new ")
             : xw != 1) continue;
         if (xw == 1)
         {
           int created = -1;
-          for (int q = 0; q < i; q++) if (System.Text.RegularExpressions.Regex.IsMatch(lines[q], @"^\s*" + x + @" = ")) { created = q; break; }
+          for (int q = 0; q < i; q++) if (System.Text.RegularExpressions.Regex.IsMatch(lines[q], @"^\s*" + src + @" = ")) { created = q; break; }
           if (created < 0) continue;
         }
         bool spanned = false;
-        foreach (var l in lines) if (l.Contains("[") && SpansInto(l, x)) { spanned = true; break; }
+        foreach (var l in lines) if (l.Contains("[") && SpansInto(l, src)) { spanned = true; break; }
         if (spanned) continue;
         var vRe = new System.Text.RegularExpressions.Regex(@"\b" + v + @"\b");
         // the stretch: to the end of the block or the next "sN = " at this level
@@ -1480,6 +1484,8 @@ namespace RageLib.GtaVI.Scripting
           string l = lines[end];
           if (l.Trim().Length > 0 && Ind(l) < ind.Length) break;
           if (LabelLine.IsMatch(l)) { ok = false; break; }
+          // a field read must see the same memory: no call, no store through a pointer, field or element
+          if (fieldPath && l.Trim().Length > 0 && (CallParen.IsMatch(l) || MemWrite.IsMatch(l))) { ok = false; break; }
           var dm = MergedDef.Match(l);
           if (dm.Success && dm.Groups[2].Value == v)
           {
@@ -1514,6 +1520,13 @@ namespace RageLib.GtaVI.Scripting
         all = string.Join("\n", lines);
       }
     }
+
+    /// <summary>A call: a name or a closing bracket right before "(" ("f(", "x->m()(", not "if (").</summary>
+    private static readonly System.Text.RegularExpressions.Regex CallParen = new System.Text.RegularExpressions.Regex(@"[\w\])>]\(");
+
+    /// <summary>A store to memory: "p->f = ", "x.f = ", "a[i] = ", "*p = ", or an increment of such a place.</summary>
+    private static readonly System.Text.RegularExpressions.Regex MemWrite =
+      new System.Text.RegularExpressions.Regex(@"^\s*(?:\*|[^=]*(?:->|\.|\[))[^=]*(?: [-+*/%|&^]?= |\+\+|--)|(\+\+|--)\S*(->|\.|\[)");
 
     private static readonly System.Text.RegularExpressions.Regex StructAlias =
       new System.Text.RegularExpressions.Regex(@"^(\s*)local(\d+)\[(\d+)\] = local(\d+)(?:\[(\d+)\])?;$");
