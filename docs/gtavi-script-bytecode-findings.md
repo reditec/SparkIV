@@ -341,7 +341,8 @@ VM model:
     `switch (x)` right after `x = k;` becomes the arm for k when that arm breaks only at its end and the other arms
     hold no labels (not for a switch whose arms are only jumps, which would leave their blocks behind as dead code).
     Story scripts: gotos 67,301 → 66,186 (no function gets more), 14.98 M lines. `SPARKIV_NO_CONST_STORES=1` turns
-    it off.
+    it off. Statements right after a jump now also go when their run ends at the next arm of a switch or at a label
+    of the block, not only at the block's end (lines after a jump 448 → 58, gotos 66,139).
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it

@@ -3518,8 +3518,14 @@ namespace RageLib.GtaVI.Scripting
               !u.EndsWith(";", StringComparison.Ordinal) || u.StartsWith("} while", StringComparison.Ordinal)) break;
           q++;
         }
-        // only when the block ends right there (nothing nested or labeled was skipped)
-        if (q == k + 1 || q >= lines.Count || lines[q].Trim() != "}" || Ind(lines[q]) >= ind) continue;
+        // only when the dead run ends right there (nothing nested was skipped): at the end of the block, at the next
+        // arm of a switch around it, or at a label of this block (code a jump can reach again)
+        if (q == k + 1 || q >= lines.Count) continue;
+        string end = lines[q].Trim();
+        bool blockEnd = end == "}" && Ind(lines[q]) < ind;
+        bool armEnd = IsCaseLine(lines[q]) && Ind(lines[q]) < ind;
+        bool label = LabelLine.IsMatch(lines[q]) && Ind(lines[q]) == ind - 2;
+        if (!blockEnd && !armEnd && !label) continue;
         lines.RemoveRange(k + 1, q - k - 1);
       }
     }

@@ -37,8 +37,8 @@ the libraries they import from the same folder, and reports:
 The exit code is 1 when a check finds a problem. `--dump` writes the decompiled scripts.
 
 State on 2026-12-04 (745 Xbox story scripts): 14.98 M lines (with type declarations), 571,381 functions (98.2 % without goto),
-66,186 gotos, 23,892 labels, 1,481 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
-no lines with unpaired brackets, 448 lines after a jump left).
+66,139 gotos, 23,892 labels, 1,481 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
+no lines with unpaired brackets, 58 lines after a jump left).
 
 ```
 DecompilerCheck dis <file> <exe> <from> <to>  the instructions between two hex offsets of one script
