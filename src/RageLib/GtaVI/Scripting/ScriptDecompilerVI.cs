@@ -1325,6 +1325,8 @@ namespace RageLib.GtaVI.Scripting
       if (!NoChoicePasses && !NoMergedInline) CondTernaries(lines);
       // tmpN = {}; tmpN.m_0 = X.m_0; f(tmpN)  ->  f(X)
       if (!NoReadability && !NoWholeCopies) WholeCopies(lines);
+      // obj5 = new T; local38 = obj5; local38->d_C = 1;  ->  obj5->d_C = 1;   (one object, one name)
+      if (!NoReadability && !NoObjAliases) ObjAliases(lines);
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -1357,6 +1359,55 @@ namespace RageLib.GtaVI.Scripting
     /// X is a local or a field path. Nothing can change X between the copy and the read: a local whose address is
     /// never taken, or a field path read where at most the enclosing call runs before it in that statement.
     /// </summary>
+    private static readonly bool NoObjAliases = Environment.GetEnvironmentVariable("SPARKIV_NO_OBJ_ALIASES") == "1";
+    private static readonly System.Text.RegularExpressions.Regex ObjAlias =
+      new System.Text.RegularExpressions.Regex(@"^(\s*)(local\d+) = (obj\d+);$");
+
+    /// <summary>
+    /// A new object kept on the stack (objN) and also stored in a local (the compiler's temporary of an object
+    /// initializer): "localM = objN;" is the only write to localM, objN is written once ("objN = new T"), localM's
+    /// address is never taken and every read of localM lies after the copy in its block. Then localM is objN:
+    /// the copy goes and its reads say objN.
+    /// </summary>
+    private static void ObjAliases(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      string all = string.Join("\n", lines);
+      for (int i = 0; i < lines.Count; i++)
+      {
+        var m = ObjAlias.Match(lines[i]);
+        if (!m.Success) continue;
+        string ind = m.Groups[1].Value, loc = m.Groups[2].Value, obj = m.Groups[3].Value;
+        var locRe = new System.Text.RegularExpressions.Regex(@"\b" + loc + @"\b");
+        var objRe = new System.Text.RegularExpressions.Regex(@"\b" + obj + @"\b");
+        if (all.Contains("&" + loc)) continue;
+        // objN written exactly once, by "objN = new ..."; localM written only here (no part, no increment)
+        if (System.Text.RegularExpressions.Regex.Matches(all, @"(?m)^\s*" + obj + @" = ").Count != 1 ||
+            !System.Text.RegularExpressions.Regex.IsMatch(all, @"(?m)^\s*" + obj + @" = new ")) continue;
+        if (System.Text.RegularExpressions.Regex.Matches(all, @"(?m)^\s*" + loc + @"(\[\d+\])? = ").Count != 1 ||
+            System.Text.RegularExpressions.Regex.IsMatch(all, @"\b" + loc + @"(\+\+|--| [-+*/|&^]= )") ||
+            System.Text.RegularExpressions.Regex.IsMatch(all, @"(?m)^\s*" + loc + @"\.\w+ = ")) continue;
+        // the object is created before the copy (in text order)
+        int created = -1;
+        for (int k = 0; k < i; k++) if (System.Text.RegularExpressions.Regex.IsMatch(lines[k], @"^\s*" + obj + @" = new ")) { created = k; break; }
+        if (created < 0) continue;
+        // reads of localM: none before the copy; after it only inside the copy's block
+        bool ok = true;
+        for (int k = 0; k < i && ok; k++) if (locRe.IsMatch(lines[k])) ok = false;
+        int end = i + 1;
+        while (end < lines.Count && !(lines[end].Trim().Length > 0 && Ind(lines[end]) < ind.Length)) end++;
+        for (int k = end; k < lines.Count && ok; k++) if (locRe.IsMatch(lines[k])) ok = false;
+        // a label in between: a jump could enter past the copy
+        for (int k = i + 1; k < end && ok; k++) if (LabelLine.IsMatch(lines[k]) && locRe.IsMatch(string.Join("\n", lines.GetRange(k, end - k)))) ok = false;
+        if (!ok) continue;
+        for (int k = i + 1; k < end; k++)
+          if (lines[k].Contains(loc)) lines[k] = locRe.Replace(lines[k], obj);
+        lines.RemoveAt(i);
+        i--;
+        all = string.Join("\n", lines);
+      }
+    }
+
     /// <summary>Whether a "localN[k]" in <paramref name="line"/> covers <paramref name="root"/> (local44 inside local43[3]).</summary>
     private static bool SpansInto(string line, string root)
     {

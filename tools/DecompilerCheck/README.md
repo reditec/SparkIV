@@ -36,7 +36,7 @@ the libraries they import from the same folder, and reports:
 
 The exit code is 1 when a check finds a problem. `--dump` writes the decompiled scripts.
 
-State on 2026-12-04 (745 Xbox story scripts): 15.52 M lines (with type declarations), 571,381 functions (98.2 % without goto),
+State on 2026-12-04 (745 Xbox story scripts): 15.40 M lines (with type declarations), 571,381 functions (98.2 % without goto),
 67,301 gotos, 23,892 labels, 1,482 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
 no lines with unpaired brackets, 414 lines after a jump left).
 
@@ -48,6 +48,6 @@ DecompilerCheck opcode <folder> <exe> <n>     operands of an opcode and what fol
 
 Environment switches for comparisons: `SPARKIV_NO_GOTO_PASSES`, `SPARKIV_NO_VALUE_PASSES`, `SPARKIV_NO_BLOCK_BREAKS`,
 `SPARKIV_NO_READABILITY`, `SPARKIV_NO_LOCAL_NAMES`, `SPARKIV_NO_ENTERLESS_FUNCTIONS`, `SPARKIV_NO_TYPES`,
-`SPARKIV_NO_STORE_FIX`, `SPARKIV_NO_DO_AT_LABEL`, `SPARKIV_NO_MERGED_INLINE`, `SPARKIV_NO_WHOLE_COPIES` (`=1` turns the
-passes off);
+`SPARKIV_NO_STORE_FIX`, `SPARKIV_NO_DO_AT_LABEL`, `SPARKIV_NO_MERGED_INLINE`, `SPARKIV_NO_WHOLE_COPIES`,
+`SPARKIV_NO_OBJ_ALIASES` (`=1` turns the passes off);
 `SPARKIV_HASH_BREAK_OLD=1` brings back the old (wrong) hash switch breaks for comparison.

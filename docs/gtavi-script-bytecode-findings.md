@@ -315,6 +315,12 @@ VM model:
     `playerPed6`). `SPARKIV_NO_WHOLE_COPIES=1` turns it off. The `return;` a void function ends with is left out too
     (kept after a label): 15.52 M lines.
 
+22. **One name per new object (2026-12-04).** An object initializer keeps the new object on the stack (`objN`) and
+    sets its fields through a temporary local: `obj0 = new T; local8 = obj0; local8->d_C = 0.2f;`. When that copy is
+    the local's only write, `objN` is written once (by the `new`), the local's address is never taken and all its
+    reads follow the copy in the same block, the local is `objN`: `obj0->d_C = 0.2f;`. 132,000 such copies → 16,000,
+    15.40 M lines. `SPARKIV_NO_OBJ_ALIASES=1` turns it off.
+
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
     then structures. This is the generic sort helper every script carries (`while (left < right) { while
