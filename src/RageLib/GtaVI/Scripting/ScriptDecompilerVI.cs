@@ -1361,13 +1361,20 @@ namespace RageLib.GtaVI.Scripting
     /// </summary>
     private static readonly bool NoObjAliases = Environment.GetEnvironmentVariable("SPARKIV_NO_OBJ_ALIASES") == "1";
     private static readonly System.Text.RegularExpressions.Regex ObjAlias =
-      new System.Text.RegularExpressions.Regex(@"^(\s*)(local\d+) = (obj\d+);$");
+      new System.Text.RegularExpressions.Regex(@"^(\s*)(local\d+) = (obj\d+|local\d+|arg\d+);$");
+
+    /// <summary>Writes to variable <paramref name="v"/> in <paramref name="all"/>: whole, part, increment, compound.</summary>
+    private static int Writes(string all, string v) =>
+      System.Text.RegularExpressions.Regex.Matches(all, @"(?m)^\s*\*?" + v + @"(\[\d+\]|\.\w+)* = ").Count +
+      System.Text.RegularExpressions.Regex.Matches(all, @"\b" + v + @"(\[\d+\]|\.\w+)*(\+\+|--| [-+*/%|&^]= | <<= | >>= )").Count +
+      System.Text.RegularExpressions.Regex.Matches(all, @"(\+\+|--)" + v + @"\b").Count;
 
     /// <summary>
-    /// A new object kept on the stack (objN) and also stored in a local (the compiler's temporary of an object
-    /// initializer): "localM = objN;" is the only write to localM, objN is written once ("objN = new T"), localM's
-    /// address is never taken and every read of localM lies after the copy in its block. Then localM is objN:
-    /// the copy goes and its reads say objN.
+    /// A variable that holds the same value as another all along: "localM = X;" is the only write to localM, X is
+    /// written once before it (objN by "objN = new T", a local) or never (an argument), neither address is taken, no
+    /// "localK[n]" covers either of them, and every read of localM lies after the copy in its block. Then localM is
+    /// X: the copy goes and its reads say X. This is the temporary of an object initializer
+    /// (obj0 = new T; local8 = obj0; local8->d_C = 1;) and the parameters of an inlined method (local5 = local0;).
     /// </summary>
     private static void ObjAliases(List<string> lines)
     {
@@ -1379,18 +1386,27 @@ namespace RageLib.GtaVI.Scripting
         if (!m.Success) continue;
         string ind = m.Groups[1].Value, loc = m.Groups[2].Value, obj = m.Groups[3].Value;
         var locRe = new System.Text.RegularExpressions.Regex(@"\b" + loc + @"\b");
-        var objRe = new System.Text.RegularExpressions.Regex(@"\b" + obj + @"\b");
-        if (all.Contains("&" + loc)) continue;
-        // objN written exactly once, by "objN = new ..."; localM written only here (no part, no increment)
-        if (System.Text.RegularExpressions.Regex.Matches(all, @"(?m)^\s*" + obj + @" = ").Count != 1 ||
-            !System.Text.RegularExpressions.Regex.IsMatch(all, @"(?m)^\s*" + obj + @" = new ")) continue;
-        if (System.Text.RegularExpressions.Regex.Matches(all, @"(?m)^\s*" + loc + @"(\[\d+\])? = ").Count != 1 ||
-            System.Text.RegularExpressions.Regex.IsMatch(all, @"\b" + loc + @"(\+\+|--| [-+*/|&^]= )") ||
-            System.Text.RegularExpressions.Regex.IsMatch(all, @"(?m)^\s*" + loc + @"\.\w+ = ")) continue;
-        // the object is created before the copy (in text order)
-        int created = -1;
-        for (int k = 0; k < i; k++) if (System.Text.RegularExpressions.Regex.IsMatch(lines[k], @"^\s*" + obj + @" = new ")) { created = k; break; }
-        if (created < 0) continue;
+        if (loc == obj || all.Contains("&" + loc) || all.Contains("&" + obj)) continue;
+        // localM written only here
+        if (Writes(all, loc) != 1) continue;
+        // the source: objN written once, by "objN = new ..."; a local written once; an argument never
+        int srcWrites = Writes(all, obj);
+        if (obj.StartsWith("obj", StringComparison.Ordinal)
+              ? srcWrites != 1 || !System.Text.RegularExpressions.Regex.IsMatch(all, @"(?m)^\s*" + obj + @" = new ")
+              : obj.StartsWith("arg", StringComparison.Ordinal) ? srcWrites != 0 : srcWrites != 1) continue;
+        // no multi-slot value reads or writes either of them along with a neighbour (local6[2] holds local7)
+        bool spanned = false;
+        foreach (var l in lines)
+          if (l.Contains("[") && (SpansInto(l, loc) || SpansInto(l, obj) ||
+              System.Text.RegularExpressions.Regex.IsMatch(l, @"\b(" + loc + "|" + obj + @")\[\d+\]"))) { spanned = true; break; }
+        if (spanned) continue;
+        // the source's one write comes before the copy (in text order)
+        if (srcWrites == 1)
+        {
+          int created = -1;
+          for (int k = 0; k < i; k++) if (System.Text.RegularExpressions.Regex.IsMatch(lines[k], @"^\s*" + obj + @" = ")) { created = k; break; }
+          if (created < 0) continue;
+        }
         // reads of localM: none before the copy; after it only inside the copy's block
         bool ok = true;
         for (int k = 0; k < i && ok; k++) if (locRe.IsMatch(lines[k])) ok = false;

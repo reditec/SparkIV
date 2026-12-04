@@ -318,8 +318,11 @@ VM model:
 22. **One name per new object (2026-12-04).** An object initializer keeps the new object on the stack (`objN`) and
     sets its fields through a temporary local: `obj0 = new T; local8 = obj0; local8->d_C = 0.2f;`. When that copy is
     the local's only write, `objN` is written once (by the `new`), the local's address is never taken and all its
-    reads follow the copy in the same block, the local is `objN`: `obj0->d_C = 0.2f;`. 132,000 such copies → 16,000,
-    15.40 M lines. `SPARKIV_NO_OBJ_ALIASES=1` turns it off.
+    reads follow the copy in the same block, the local is `objN`: `obj0->d_C = 0.2f;`. The same holds for a local
+    written once before the copy and for an argument never written (the parameters of an inlined method:
+    `local0 = arg1; return (arg0->q_278 & local0) == local0;` → `return (arg0->q_278 & arg1) == arg1;`). Neither may
+    be covered by a multi-slot `localK[n]` (that would read the removed slot). Copies 186,000 → 108,000, 15.31 M
+    lines. `SPARKIV_NO_OBJ_ALIASES=1` turns it off.
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
