@@ -1332,6 +1332,8 @@ namespace RageLib.GtaVI.Scripting
         });
       // conditions joined by the passes above can hold new choices with a constant arm
       if (!NoChoicePasses && !NoMergedInline) CondTernaries(lines);
+      // x ? x : 0  ->  x;   a == b ? 1 : 0  ->  a == b   (as a whole operand)
+      if (!NoReadability) ValueChoices(lines);
       // tmpN = {}; tmpN.m_0 = X.m_0; f(tmpN)  ->  f(X)
       if (!NoReadability && !NoWholeCopies) WholeCopies(lines);
       // obj5 = new T; local38 = obj5; local38->d_C = 1;  ->  obj5->d_C = 1;   (one object, one name)
@@ -1819,6 +1821,28 @@ namespace RageLib.GtaVI.Scripting
       }
       parts.Add(c.Substring(start));
       return parts;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex SelfChoice = new System.Text.RegularExpressions.Regex(
+      @"(?<=(?:= |\(|, |return ))([A-Za-z_]\w*(?:->\w+|\.\w+)*) \? \1 : 0(?=;|\)|,)");
+    private static readonly System.Text.RegularExpressions.Regex CmpChoice = new System.Text.RegularExpressions.Regex(
+      @"(?<=(?:= |\(|, |return ))([A-Za-z_][\w>\-\.]* (?:==|!=|<|>|<=|>=) [\w>\-\.]+) \? (1 : 0|0 : 1)(?=;|\)|,)");
+
+    /// <summary>
+    /// Choices that are a value already, as a whole operand (after "= ", "(", ", " or "return ", before ";", ")" or ","):
+    /// "x ? x : 0" is x (a plain variable or field path, read once more is the same read); "a == b ? 1 : 0" is the
+    /// comparison itself (a comparison gives 1 or 0), "? 0 : 1" its negation.
+    /// </summary>
+    private static void ValueChoices(List<string> lines)
+    {
+      for (int i = 0; i < lines.Count; i++)
+      {
+        string l = lines[i];
+        if (!l.Contains(" ? ")) continue;
+        string n = SelfChoice.Replace(l, "$1");
+        n = CmpChoice.Replace(n, m => m.Groups[2].Value == "1 : 0" ? m.Groups[1].Value : Negate(m.Groups[1].Value));
+        lines[i] = n;
+      }
     }
 
     /// <summary>One step of <see cref="CondTernaries"/> on a condition (also inside the right arm), or null.</summary>
