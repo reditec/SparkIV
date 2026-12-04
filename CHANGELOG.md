@@ -2,6 +2,19 @@
 
 Versions follow [Semantic Versioning](docs/versioning.md); 1.0 will be the first version that fully supports GTA IV (PC). SparkIV shows this file in Settings → About, and after an update the part of the new version.
 
+## v0.9.0-alpha.11 – 2026-12-04
+
+> **Grand Theft Auto VI support is highly experimental. None of its features are finished.** Expect files that don't open, wrong names, wrong or missing textures, models and sounds, and decompiled scripts that aren't right. GTA VI archives (Xbox Series and PlayStation 5) are read-only: edit mode is not available for them.
+
+### GTA VI: file names
+
+- Almost every audio bank has its name now: 1,818 more, among them all 254 banks of the mission music (`sfx\Core.Score.rpf`, e.g. `justice_rubbersun_032025_master_rob_boat.awc`), the peds' voices and the vehicle engines. The game stores these names encrypted. Of the 6,705 banks in `audio.rpf`, 7 are still unnamed.
+- 651 more language files (`.zldbmt` in `data\lang\*.rpf`) have names: they are named after the peds' voice banks.
+
+### GTA VI: tested before this release
+
+- The program is the same as in alpha.10; only the list of names changed. Both builds were tested again with the new list: every archive, texture, model, audio bank, audio metadata file and text database, and the start of every audio stream. The results are the same as for alpha.10.
+
 ## v0.9.0-alpha.10 – 2026-12-04
 
 > **Grand Theft Auto VI support is highly experimental. None of its features are finished.** Expect files that don't open, wrong names, wrong or missing textures, models and sounds, and decompiled scripts that aren't right. GTA VI archives (Xbox Series and PlayStation 5) are read-only: edit mode is not available for them.
