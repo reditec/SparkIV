@@ -4243,6 +4243,22 @@ namespace RageLib.GtaVI.Scripting
     }
 
     private static readonly bool NoStoreFix = Environment.GetEnvironmentVariable("SPARKIV_NO_STORE_FIX") == "1";
+    private static readonly System.Text.RegularExpressions.Regex AddrOfVar =
+      new System.Text.RegularExpressions.Regex(@"^&((?:local|arg)\d+(?:->[a-z]_[0-9A-F]+)*|(?:local|arg)\d+\.[a-z]_[0-9A-F]+)$");
+
+    /// <summary>
+    /// A call that gets the address of a local, argument or field ("f(&amp;local5)") may write it: values still on the
+    /// stack that were computed from it are saved in temporaries first, so they keep the value from before the call.
+    /// </summary>
+    private void BeforeOutArgs(IEnumerable<string> args)
+    {
+      if (NoStoreFix || _stack.Count == 0) return;
+      foreach (var a in args)
+      {
+        var m = AddrOfVar.Match(a.Trim());
+        if (m.Success) BeforeStore(m.Groups[1].Value, new Expr("\u0001"));   // no stack value is the stored one
+      }
+    }
 
     private Expr DupSafe(Slot s)
     {
@@ -4683,8 +4699,9 @@ namespace RageLib.GtaVI.Scripting
           string name = f != null ? f.Name
             : lib != null && lib.FunctionAt.TryGetValue(target, out var lf) ? lib.Name + "." + lf.Name
             : (lib != null ? lib.Name : "prog" + Op.U8(ins, 0)) + "." + "func_" + Hex(target);
-          string call = name + "(" + string.Join(", ", Args(args)) + ")";
-          if (push == 0) Emit(call + ";"); else Push(new Expr(call, Expr.Prim, push, true));
+          var argTexts = Args(args).ToList();
+          string call = name + "(" + string.Join(", ", argTexts) + ")";
+          if (push == 0) { BeforeOutArgs(argTexts); Emit(call + ";"); } else Push(new Expr(call, Expr.Prim, push, true));
           return true;
         }
         case OpKindVI.VCall:
@@ -4700,7 +4717,7 @@ namespace RageLib.GtaVI.Scripting
           string mname = sig != null ? _d.Types.MethodDisplay(sig) : "m" + code.ToString("X2", CultureInfo.InvariantCulture);
           string call = (IsIdent(obj) ? obj : "(" + obj + ")") + "->" + TypeName(method) + "::" + mname +
                         "(" + string.Join(", ", args.Skip(1)) + ")";
-          if (push == 0) Emit(call + ";");
+          if (push == 0) { BeforeOutArgs(args); Emit(call + ";"); }
           else Push(new Expr(call, Expr.Prim, push, true));
           return true;
         }
@@ -4709,8 +4726,9 @@ namespace RageLib.GtaVI.Scripting
           uint rva = Op.U32(ins, 0);
           int argc = Op.U8(ins, 4), retc = Op.U8(ins, 5);
           var args = PopSlots(argc);
-          string call = _d.NativeName(rva) + "(" + string.Join(", ", Args(args)) + ")";
-          if (retc == 0) Emit(call + ";"); else Push(new Expr(call, Expr.Prim, retc, true));
+          var argTexts = Args(args).ToList();
+          string call = _d.NativeName(rva) + "(" + string.Join(", ", argTexts) + ")";
+          if (retc == 0) { BeforeOutArgs(argTexts); Emit(call + ";"); } else Push(new Expr(call, Expr.Prim, retc, true));
           return true;
         }
         case OpKindVI.CallIndirect:
@@ -4720,7 +4738,7 @@ namespace RageLib.GtaVI.Scripting
           var args = PopSlots(argc);
           var parts = Args(args).ToList();
           string call = parts.Count == 0 ? "call_indirect()" : "(" + parts[0] + ")(" + string.Join(", ", parts.Skip(1)) + ")";
-          if (retc == 0) Emit(call + ";"); else Push(new Expr(call, Expr.Postfix, retc, true));
+          if (retc == 0) { BeforeOutArgs(parts); Emit(call + ";"); } else Push(new Expr(call, Expr.Postfix, retc, true));
           return true;
         }
         case OpKindVI.Return:
@@ -4735,13 +4753,15 @@ namespace RageLib.GtaVI.Scripting
           var v = Var(s.IsArg, Op.U8(ins, 0));
           string op = s.Delta > 0 ? "++" : "--";
           if (s.Post) Push(new Expr(v.T + op, Expr.Postfix, 1, true));
-          else Emit(v.T + op + ";");
+          else { BeforeStore(v.T, new Expr("\u0001")); Emit(v.T + op + ";"); }
           return true;
         }
         case OpKindVI.IncField:
         {
           var p = Pop();
-          Emit(Access(p, Op.U8(ins, 0) + s.Base, 4) + (s.Delta > 0 ? "++;" : "--;"));
+          string tgt = Access(p, Op.U8(ins, 0) + s.Base, 4);
+          BeforeStore(tgt, new Expr("\u0001"));
+          Emit(tgt + (s.Delta > 0 ? "++;" : "--;"));
           return true;
         }
         case OpKindVI.ArrayCount:
