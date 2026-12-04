@@ -1326,7 +1326,7 @@ namespace RageLib.GtaVI.Scripting
       // tmpN = {}; tmpN.m_0 = X.m_0; f(tmpN)  ->  f(X)
       if (!NoReadability && !NoWholeCopies) WholeCopies(lines);
       // obj5 = new T; local38 = obj5; local38->d_C = 1;  ->  obj5->d_C = 1;   (one object, one name)
-      if (!NoReadability && !NoObjAliases) ObjAliases(lines);
+      if (!NoReadability && !NoObjAliases) { ObjAliases(lines); StructAliases(lines); }
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -1418,6 +1418,62 @@ namespace RageLib.GtaVI.Scripting
         if (!ok) continue;
         for (int k = i + 1; k < end; k++)
           if (lines[k].Contains(loc)) lines[k] = locRe.Replace(lines[k], obj);
+        lines.RemoveAt(i);
+        i--;
+        all = string.Join("\n", lines);
+      }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex StructAlias =
+      new System.Text.RegularExpressions.Regex(@"^(\s*)local(\d+)\[(\d+)\] = local(\d+)(?:\[(\d+)\])?;$");
+
+    /// <summary>
+    /// The same for a struct of k slots: "localA[k] = localB[k];" where localA..A+k-1 are written only here, localB is
+    /// written once before (as a whole), none of the slots of either is named on its own, has its address taken or
+    /// lies inside another "localN[m]", localA is only used whole (localA, localA[k], localA.field) and every use
+    /// follows the copy in its block. Then localA is localB. Mostly the handle copies around Guid.op_Equality.
+    /// </summary>
+    private static void StructAliases(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      string all = string.Join("\n", lines);
+      for (int i = 0; i < lines.Count; i++)
+      {
+        var m = StructAlias.Match(lines[i]);
+        if (!m.Success) continue;
+        string ind = m.Groups[1].Value;
+        int a = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture), k = int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture);
+        int b = int.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture);
+        if (m.Groups[5].Success && int.Parse(m.Groups[5].Value, CultureInfo.InvariantCulture) != k) continue;
+        if (k < 2 || k > 32 || a == b || Math.Abs(a - b) < k) continue;
+        string ta = "local" + a.ToString(CultureInfo.InvariantCulture), sb = "local" + b.ToString(CultureInfo.InvariantCulture);
+        bool ok = true;
+        // inner slots named on their own, addresses, spans from other variables
+        for (int s = 0; s < k && ok; s++)
+        {
+          string x = "local" + (a + s).ToString(CultureInfo.InvariantCulture), y = "local" + (b + s).ToString(CultureInfo.InvariantCulture);
+          if (all.Contains("&" + x) || all.Contains("&" + y)) ok = false;
+          if (s > 0 && (System.Text.RegularExpressions.Regex.IsMatch(all, @"\b" + x + @"\b") || System.Text.RegularExpressions.Regex.IsMatch(all, @"\b" + y + @"\b"))) ok = false;
+        }
+        if (!ok) continue;
+        foreach (var l in lines)
+          if (l.Contains("[") && (SpansInto(l, ta) || SpansInto(l, sb))) { ok = false; break; }
+        if (!ok) continue;
+        // localA: written only here and used only whole; localB: written once, before the copy
+        if (Writes(all, ta) != 1 || Writes(all, sb) != 1) continue;
+        if (System.Text.RegularExpressions.Regex.IsMatch(all, @"\b(" + ta + "|" + sb + @")\[(?!" + k.ToString(CultureInfo.InvariantCulture) + @"\])")) continue;
+        int created = -1;
+        for (int q = 0; q < i; q++) if (System.Text.RegularExpressions.Regex.IsMatch(lines[q], @"^\s*" + sb + @"(\[\d+\])? = ")) { created = q; break; }
+        if (created < 0) continue;
+        var locRe = new System.Text.RegularExpressions.Regex(@"\b" + ta + @"\b");
+        for (int q = 0; q < i && ok; q++) if (locRe.IsMatch(lines[q])) ok = false;
+        int end = i + 1;
+        while (end < lines.Count && !(lines[end].Trim().Length > 0 && Ind(lines[end]) < ind.Length)) end++;
+        for (int q = end; q < lines.Count && ok; q++) if (locRe.IsMatch(lines[q])) ok = false;
+        for (int q = i + 1; q < end && ok; q++) if (LabelLine.IsMatch(lines[q]) && locRe.IsMatch(string.Join("\n", lines.GetRange(q, end - q)))) ok = false;
+        if (!ok) continue;
+        for (int q = i + 1; q < end; q++)
+          if (lines[q].Contains(ta)) lines[q] = locRe.Replace(lines[q], sb);
         lines.RemoveAt(i);
         i--;
         all = string.Join("\n", lines);

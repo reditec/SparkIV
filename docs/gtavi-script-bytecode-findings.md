@@ -322,7 +322,9 @@ VM model:
     written once before the copy and for an argument never written (the parameters of an inlined method:
     `local0 = arg1; return (arg0->q_278 & local0) == local0;` → `return (arg0->q_278 & arg1) == arg1;`). Neither may
     be covered by a multi-slot `localK[n]` (that would read the removed slot). Copies 186,000 → 108,000, 15.31 M
-    lines. `SPARKIV_NO_OBJ_ALIASES=1` turns it off.
+    lines. Struct copies `localA[k] = localB[k];` follow the same rule, where in addition no slot after the first
+    of either is named on its own and localA is only used whole (handle copies around `Guid.op_Equality`,
+    `obj3->m_2C = ped31;`): 95,749 → 41,874, 15.25 M lines. `SPARKIV_NO_OBJ_ALIASES=1` turns both off.
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
