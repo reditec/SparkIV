@@ -1233,11 +1233,12 @@ namespace RageLib.GtaVI.Scripting
       // constant tests first, before their branches become ?: (the dead branch goes either way)
       if (!NoReadability && !NoConstStores) ConstStoreTests(lines);
       if (!NoReadability) ForEachFunction(lines, f => { for (int round = 0; round < 8 && ConstantIfs(f); round++) { } });
-      if (!NoGotoPasses)
+      if (!NoGotoPasses) GotoPasses();
+      void GotoPasses()
       {
         // each pass can open the way for another (a copied return makes a switch tree whole)
         // (until nothing changes; the cap only guards against a pass undoing another)
-        for (int outer = 0; outer < 12; outer++)
+        for (int outer = 0; outer < OuterRounds; outer++)
         {
           // a label nothing jumps to any more stands between a switch and its join (pattern B) or a block and its
           // follower: drop those first
@@ -1348,6 +1349,19 @@ namespace RageLib.GtaVI.Scripting
       if (!NoReadability && !NoThreadConsts) ThreadConstMerges(lines);
       // if (c) { A } else { B; return; }  ->  if (!c) { B; return; } A
       if (!NoReadability && !NoEarlyExits) EarlyExits(lines);
+      // the passes since the jump passes made code shorter (merged values, struct copies): what follows a switch or
+      // branch may now be short enough to move, so jumps that are left get a second round (2026-12-05)
+      if (!NoGotoPasses && !NoSecondGotoRound && lines.Any(l => l.Contains("goto L_")))
+      {
+        GotoPasses();
+        if (!NoReadability)
+          ForEachFunction(lines, f =>
+          {
+            for (int round = 0; round < 8 && EmptyThen(f); round++) { }
+            DropAfterJumps(f);
+          });
+        if (!NoReadability && !NoEarlyExits) EarlyExits(lines);
+      }
       // "x = {};" twice in a row (one temporary zeroed for each "new T()" argument of a call): once is enough
       if (!NoReadability)
         for (int i = lines.Count - 2; i >= 0; i--)
@@ -2250,6 +2264,10 @@ namespace RageLib.GtaVI.Scripting
     internal static bool NoBlockBreaks = Environment.GetEnvironmentVariable("SPARKIV_NO_BLOCK_BREAKS") == "1";
     /// <summary>SwitchJoins pattern B as before 2026-12-05 (join label in the same block, no other jumps to it, S without jumps).</summary>
     internal static bool NoSwitchJoinsWide = Environment.GetEnvironmentVariable("SPARKIV_NO_SWITCH_JOINS_WIDE") == "1";
+    /// <summary>Rounds of the jump passes (until nothing changes). 12 before 2026-12-05: large functions with many
+    /// switches stopped half done (SPARKIV_OUTER_ROUNDS=n to compare).</summary>
+    internal static bool NoSecondGotoRound = Environment.GetEnvironmentVariable("SPARKIV_NO_SECOND_GOTO_ROUND") == "1";
+    internal static int OuterRounds =int.TryParse(Environment.GetEnvironmentVariable("SPARKIV_OUTER_ROUNDS"), out int or) && or > 0 ? or : 64;
     /// <summary>HashSwitches as before 2026-12-05: "if (v != K) { ... } else { E }" sent K past the tree (wrong).</summary>
     internal static bool NoHashElse = Environment.GetEnvironmentVariable("SPARKIV_HASH_ELSE_OLD") == "1";
     internal static bool NoLocalNames = Environment.GetEnvironmentVariable("SPARKIV_NO_LOCAL_NAMES") == "1";
@@ -4546,6 +4564,43 @@ namespace RageLib.GtaVI.Scripting
     }
 
     /// <summary>
+    /// In a switch arm: "if (a)\n{\n    break;\n}" -> "if (a) break;", then guards next to each other at the same depth
+    /// that leave the switch -> "if (a || b) break;". The merged line stays below 160 characters.
+    /// </summary>
+    private static void MergeBreakGuards(List<string> body)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      for (int k = 0; k + 3 < body.Count; k++)
+      {
+        string t = body[k].Trim();
+        if (!t.StartsWith("if (", StringComparison.Ordinal) || !t.EndsWith(")", StringComparison.Ordinal)) continue;
+        int ik = Ind(body[k]);
+        if (body[k + 1].Trim() != "{" || Ind(body[k + 1]) != ik || body[k + 2].Trim() != "break;" || Ind(body[k + 2]) != ik + 4 ||
+            body[k + 3].Trim() != "}" || Ind(body[k + 3]) != ik) continue;
+        // an else after the block belongs to this if
+        if (k + 4 < body.Count && IsElse(body[k + 4])) continue;
+        var sp = SplitIf(t);
+        if (sp == null || sp.Value.rest.Length > 0) continue;
+        body[k] = body[k].Substring(0, ik) + t + " break;";
+        body.RemoveRange(k + 1, 3);
+      }
+      static string Wrap(string c) => c.Contains(" ? ") || c.Contains(" = ") ? "(" + c + ")" : c;
+      for (int k = 0; k + 1 < body.Count; k++)
+      {
+        if (Ind(body[k]) != Ind(body[k + 1]) || !IsSwitchBreak(body, k) || !IsSwitchBreak(body, k + 1)) continue;
+        string a = body[k].Trim(), b = body[k + 1].Trim();
+        if (a == "break;" || b == "break;") continue;
+        var sa = SplitIf(a); var sb = SplitIf(b);
+        if (sa == null || sb == null || sa.Value.rest != "break;" || sb.Value.rest != "break;") continue;
+        string merged = "if (" + Wrap(sa.Value.cond) + " || " + Wrap(sb.Value.cond) + ") break;";
+        if (merged.Length + Ind(body[k]) > 160) continue;
+        body[k] = body[k].Substring(0, Ind(body[k])) + merged;
+        body.RemoveAt(k + 1);
+        k--;
+      }
+    }
+
+    /// <summary>
     /// switch (x) { case a: goto L1; ... default: goto J; }  L1: ...; goto J;  L2: ...;  J: ...
     ///   ->  switch (x) { case a: ...; break; ... default: break; }  J: ...
     /// and   switch (x) { case a: ...; goto J; default: break; }  S;  J: ...  ->  ... default: S; break; }
@@ -4707,6 +4762,8 @@ namespace RageLib.GtaVI.Scripting
             else interRel[k] = interRel[k].Replace(gotoJ, "break;");
           }
           if (!sOk) continue;
+          // S that ends in a jump of its own (return, goto, a break from a jump to J) needs no break after it
+          bool sEndsInJump = !NoSwitchJoinsWide && interRel.Count > 0 && IsTerminator(interRel[^1].Trim()) && !interRel[^1].StartsWith(" ", StringComparison.Ordinal);
           bool ok = true;
           foreach (var a in arms)
           {
@@ -4723,6 +4780,10 @@ namespace RageLib.GtaVI.Scripting
             }
           }
           if (!ok) continue;
+          // guards that leave one after the other are one place to copy S to: "if (a) break; if (b) break;"
+          // -> "if (a || b) break;" (|| keeps the order and skips b when a holds, as before)
+          if (!NoSwitchJoinsWide && interRel.Count > 0)
+            foreach (var a in arms) MergeBreakGuards(a.Body);
           // arms that only break share one arm with S (case 0: case 2: default:); without a default arm, a value
           // no case names falls out of the switch into S as well, so the shared arm gets the default label
           var plainBreak = arms.Where(a => a.Body.Count == 1 && a.Body[0] == "break;").ToList();
@@ -4756,7 +4817,7 @@ namespace RageLib.GtaVI.Scripting
                 if (t == "break;")
                 {
                   body.AddRange(interRel.Select(x => pad + x));
-                  body.Add(b);
+                  if (!sEndsInJump) body.Add(b);
                 }
                 else
                 {
@@ -4764,7 +4825,7 @@ namespace RageLib.GtaVI.Scripting
                   body.Add(pad + t.Substring(0, t.Length - " break;".Length));
                   body.Add(pad + "{");
                   body.AddRange(interRel.Select(x => pad + "    " + x));
-                  body.Add(pad + "    break;");
+                  if (!sEndsInJump) body.Add(pad + "    break;");
                   body.Add(pad + "}");
                 }
                 continue;
@@ -4779,7 +4840,7 @@ namespace RageLib.GtaVI.Scripting
             if (shared == null) { shared = new SwitchArm(); newArms.Add(shared); }
             if (!hasDefault && interRel.Count > 0) shared.Labels.Add("default:");
             shared.Body.AddRange(interRel);
-            shared.Body.Add("break;");
+            if (!sEndsInJump) shared.Body.Add("break;");
             // the shared arm last, so that "default:" closes the list of its labels
             newArms.Remove(shared); newArms.Add(shared);
           }
