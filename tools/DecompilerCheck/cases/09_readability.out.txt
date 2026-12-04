@@ -34,7 +34,7 @@ void emptyThen(arg0)
 void deadCopies(arg0)
 {
     local2 = arg0->q_10;
-    local3 = func_9(arg0);
+    func_9(arg0);
     local5[2] = arg0->m_20;
     local6 = arg0->d_4;
     use(local2, local5[2]);

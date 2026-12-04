@@ -1350,6 +1350,8 @@ namespace RageLib.GtaVI.Scripting
       if (!NoReadability)
         for (int i = lines.Count - 2; i >= 0; i--)
           if (lines[i] == lines[i + 1] && RepeatedZero.IsMatch(lines[i])) lines.RemoveAt(i + 1);
+      // localN = CALL(...); with localN never read: the call as a statement
+      if (!NoReadability) UnreadCallResults(lines);
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -3484,6 +3486,49 @@ namespace RageLib.GtaVI.Scripting
     private static readonly bool NoEarlyExits = Environment.GetEnvironmentVariable("SPARKIV_NO_EARLY_EXITS") == "1";
     private static readonly System.Text.RegularExpressions.Regex RepeatedZero =
       new System.Text.RegularExpressions.Regex(@"^\s*(local|tmp|s)\d+ = \{\};$");
+    private static readonly System.Text.RegularExpressions.Regex CallResultDef =
+      new System.Text.RegularExpressions.Regex(@"^(\s*)local(\d+)(?:\[(\d+)\])? = ([A-Za-z_][\w.:]*\(.*\));$");
+
+    /// <summary>
+    /// "localN = f(...);" (or "localN[k] = f(...);") where neither localN nor its other slots are named anywhere else, its
+    /// address is never taken and no "localM[m]" covers it: the result is never read, so the line is just the call.
+    /// </summary>
+    private static void UnreadCallResults(List<string> lines)
+    {
+      string all = string.Join("\n", lines);
+      for (int i = 0; i < lines.Count; i++)
+      {
+        var m = CallResultDef.Match(lines[i]);
+        if (!m.Success) continue;
+        string call = m.Groups[4].Value;
+        // the whole right side must be one call: "f(a) + g(b)" is not
+        int d = 0, close = -1;
+        for (int q = call.IndexOf('('); q < call.Length; q++)
+        {
+          if (call[q] == '"') { int e = call.IndexOf('"', q + 1); if (e < 0) break; q = e; continue; }
+          if (call[q] == '(') d++; else if (call[q] == ')' && --d == 0) { close = q; break; }
+        }
+        if (close != call.Length - 1) continue;
+        int n = int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture);
+        int k = m.Groups[3].Success ? int.Parse(m.Groups[3].Value, CultureInfo.InvariantCulture) : 1;
+        // "local0[0] = f()" is a store into an array element, not a value of slots: only [k] with k >= 2 is a range
+        // (and an array would be named elsewhere too, which the check below catches)
+        if (m.Groups[3].Success && k < 2) continue;
+        bool used = false;
+        for (int s = 0; s < k && !used; s++)
+        {
+          string v = "local" + (n + s).ToString(CultureInfo.InvariantCulture);
+          used = System.Text.RegularExpressions.Regex.Matches(all, @"\b" + v + @"\b").Count != (s == 0 ? 1 : 0) || all.Contains("&" + v);
+          if (!used) foreach (var l in lines) if (l.Contains("[") && SpansInto(l, v)) { used = true; break; }
+        }
+        if (used) continue;
+        // joaat("...") / key(...) are constants printed like calls: an unread constant goes altogether
+        string fname = call.Substring(0, call.IndexOf('('));
+        if (fname is "joaat" or "key") { lines.RemoveAt(i); i--; }
+        else lines[i] = m.Groups[1].Value + call + ";";
+        all = string.Join("\n", lines);
+      }
+    }
 
     /// <summary>
     /// if (c) { A } else { B; return; }  ->  if (!c) { B; return; }  A
