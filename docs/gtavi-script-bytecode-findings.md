@@ -358,7 +358,9 @@ VM model:
     nesting. A condition with <, <=, > or >= is turned around as `!(...)`, not by flipping the operator (a float
     NaN makes both a < b and a >= b false). 14.92 M lines; the same calls in every function.
     `SPARKIV_NO_EARLY_EXITS=1` turns it off. The same `x = {};` twice in a row (one temporary zeroed for each `new T()`
-    argument of a call) is printed once: 14.90 M lines.
+    argument of a call) is printed once: 14.90 M lines. A call whose result nobody reads (`local78 =
+    GET_ENTITY_COORDS(...)` with local78 named nowhere else) is printed as the call alone; an array element store
+    (`local0[0] = f()`) is left alone, and an unread constant printed like a call (`joaat("tv_normal")`) goes.
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
