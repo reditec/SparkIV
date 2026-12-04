@@ -1231,6 +1231,7 @@ namespace RageLib.GtaVI.Scripting
       FoldStructLiterals(lines);
       ForLoops(lines);
       // constant tests first, before their branches become ?: (the dead branch goes either way)
+      if (!NoReadability && !NoConstStores) ConstStoreTests(lines);
       if (!NoReadability) ForEachFunction(lines, f => { for (int round = 0; round < 8 && ConstantIfs(f); round++) { } });
       if (!NoGotoPasses)
       {
@@ -1337,6 +1338,8 @@ namespace RageLib.GtaVI.Scripting
       if (!NoReadability && !NoObjAliases) { ObjAliases(lines); StructAliases(lines); MergedAliases(lines); }
       // the passes above leave new single reads and struct builders: once more
       if (!NoReadability && !NoLateFold) { InlineOnce(); FoldStructLiterals(lines); }
+      // state setters: switch (x) right after "x = k;"
+      if (!NoReadability && !NoConstStores) ConstStoreTests(lines, switches: true);
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -3323,6 +3326,109 @@ namespace RageLib.GtaVI.Scripting
         k--;
       }
       return changed;
+    }
+
+    private static readonly bool NoConstStores = Environment.GetEnvironmentVariable("SPARKIV_NO_CONST_STORES") == "1";
+    private static readonly System.Text.RegularExpressions.Regex ConstStore =
+      new System.Text.RegularExpressions.Regex(@"^(\s*)([\w>\-\.\[\]]+) = (-?\d+|0x[0-9A-F]+);$");
+
+    /// <summary>
+    /// A variable or field set to a constant and tested right after against a constant (an inlined state setter):
+    ///   arg0->d_20 = 1;  if (arg0->d_20 == 0xFFFFFFFF) goto L;   ->   arg0->d_20 = 1;
+    /// Only == and != (32-bit values, so -1 and 0xFFFFFFFF are the same) and only when the test is the whole
+    /// condition of the next line: nothing runs between the store and the read. A one-line if keeps or drops its
+    /// statement; a block keeps the branch that runs (unless the dropped one holds a label).
+    /// </summary>
+    private static void ConstStoreTests(List<string> lines, bool switches = false)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      static bool Num(string s, out uint v)
+      {
+        v = 0;
+        if (s.StartsWith("0x", StringComparison.Ordinal)) return uint.TryParse(s.AsSpan(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v);
+        if (!long.TryParse(s, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long l) || l < int.MinValue || l > uint.MaxValue) return false;
+        v = unchecked((uint)l);
+        return true;
+      }
+      for (int i = 0; i + 1 < lines.Count; i++)
+      {
+        var m = ConstStore.Match(lines[i]);
+        if (!m.Success) continue;
+        string ind = m.Groups[1].Value, x = m.Groups[2].Value;
+        if (!Num(m.Groups[3].Value, out uint k)) continue;
+        string next = lines[i + 1];
+        if (Ind(next) != ind.Length) continue;
+        // switch (x) right after: only the arm for k runs (late, on structured switches: an arm that is only a jump
+        // to a block elsewhere would leave the other blocks behind as dead code)
+        if (switches && next.Trim() == "switch (" + x + ")")
+        {
+          int close = ParseSwitch(lines, i + 1, out var arms);
+          if (close < 0) continue;
+          if (arms.Any(a => a.Body.Count == 1 && a.Body[0].StartsWith("goto L_", StringComparison.Ordinal))) continue;
+          SwitchArm? pick = null, def = null;
+          int hits = 0;
+          foreach (var a in arms)
+            foreach (var lb in a.Labels)
+            {
+              if (lb == "default:") { def = a; continue; }
+              var cm = System.Text.RegularExpressions.Regex.Match(lb, @"^case (-?\d+|0x[0-9A-F]+):$");
+              if (!cm.Success) { hits = -99; break; }         // a key that is not a plain number: leave it
+              if (Num(cm.Groups[1].Value, out uint ck) && ck == k) { pick = a; hits++; }
+            }
+          if (hits < 0 || hits > 1) continue;
+          pick ??= def;
+          // labels in the arms that go could be jumped to
+          if (arms.Any(a => a != pick && a.Body.Any(b => LabelLine.IsMatch(b)))) continue;
+          var body = new List<string>();
+          if (pick != null)
+          {
+            // the arm must leave at its end (no fall-through into the next arm) and break only there
+            if (pick.Body.Count == 0) continue;
+            string last = pick.Body[^1].Trim();
+            if (!IsTerminator(last) || pick.Body[^1].StartsWith(" ", StringComparison.Ordinal)) continue;
+            bool inner = false;
+            for (int q = 0; q < pick.Body.Count - 1 && !inner; q++)
+              if (IsSwitchBreak(pick.Body, q)) inner = true;
+            if (inner) continue;
+            body.AddRange(pick.Body.Take(pick.Body.Count - (last == "break;" ? 1 : 0)));
+          }
+          lines.RemoveRange(i + 1, close - i);
+          lines.InsertRange(i + 1, body.Select(b => b.Length == 0 ? "" : ind + b));
+          continue;
+        }
+        var t = System.Text.RegularExpressions.Regex.Match(next.Trim(), @"^if \(" + System.Text.RegularExpressions.Regex.Escape(x) + @" (==|!=) (-?\d+|0x[0-9A-F]+)\)(?: (.+))?$");
+        if (!t.Success || !Num(t.Groups[2].Value, out uint c)) continue;
+        bool v = t.Groups[1].Value == "==" ? k == c : k != c;
+        if (t.Groups[3].Success)
+        {
+          // one-line form: "if (x == c) stmt;"
+          if (v) lines[i + 1] = ind + t.Groups[3].Value; else lines.RemoveAt(i + 1);
+          continue;
+        }
+        // block form, maybe with an else
+        if (i + 2 >= lines.Count || lines[i + 2].Trim() != "{" || Ind(lines[i + 2]) != ind.Length) continue;
+        int cl = i + 3;
+        while (cl < lines.Count && !(lines[cl].Trim() == "}" && Ind(lines[cl]) == ind.Length)) cl++;
+        if (cl >= lines.Count) continue;
+        var then = lines.GetRange(i + 3, cl - i - 3);
+        int end = cl + 1;
+        List<string>? els = null;
+        if (end < lines.Count && Ind(lines[end]) == ind.Length && IsElse(lines[end]))
+        {
+          if (lines[end].Trim() != "else" || end + 1 >= lines.Count || lines[end + 1].Trim() != "{") continue;
+          int ec = end + 2;
+          while (ec < lines.Count && !(lines[ec].Trim() == "}" && Ind(lines[ec]) == ind.Length)) ec++;
+          if (ec >= lines.Count) continue;
+          els = lines.GetRange(end + 2, ec - end - 2);
+          end = ec + 1;
+        }
+        var dropped = v ? els : then;
+        if (dropped != null && dropped.Any(l => LabelLine.IsMatch(l))) continue;
+        // a break or continue in the kept branch keeps its target: it only moves out of a plain if
+        var keep = (v ? then : els ?? new List<string>()).Select(l => l.Trim().Length == 0 ? "" : l.Substring(Math.Min(4, Ind(l)))).ToList();
+        lines.RemoveRange(i + 1, end - i - 1);
+        lines.InsertRange(i + 1, keep);
+      }
     }
 
     private static readonly System.Text.RegularExpressions.Regex ConstCompare =

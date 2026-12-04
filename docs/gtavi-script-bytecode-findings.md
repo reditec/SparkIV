@@ -334,6 +334,15 @@ VM model:
     variable is named on its own (`local22 = {}` zeroes local22 and local23: moving `{}` alone would leave local23
     unset). `SPARKIV_NO_LATE_FOLD=1` turns the second round off.
 
+23. **Inlined state setters (2026-12-04).** A variable or field set to a constant and tested on the next line
+    (`arg0->d_20 = 0xFFFFFFFF; if (arg0->d_20 != 0xFFFFFFFF) { switch (arg0->d_20) … }`) has a known outcome: only
+    == and != (as 32-bit values) and only when the test is the whole condition, so nothing runs in between. The
+    test goes and the branch that runs stays (not when the dropped branch holds a label). At the end, a
+    `switch (x)` right after `x = k;` becomes the arm for k when that arm breaks only at its end and the other arms
+    hold no labels (not for a switch whose arms are only jumps, which would leave their blocks behind as dead code).
+    Story scripts: gotos 67,301 → 66,186 (no function gets more), 14.98 M lines. `SPARKIV_NO_CONST_STORES=1` turns
+    it off.
+
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
     then structures. This is the generic sort helper every script carries (`while (left < right) { while
