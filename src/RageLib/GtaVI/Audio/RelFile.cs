@@ -11,7 +11,8 @@
    data                 the objects; each starts with a type byte. Offsets below are from the start of data.
    table A: u32 length (bytes after this field), u32 groups, groups x (u32 first, u32 count),
             then sum(count) x u32 hash. Only the sounds (592 groups) and game objects (2,040) have one.
-   table B: u32 length, then length bytes (the speech chunks and sounds use it; layout not known yet).
+   table B: u32 length, then length bytes: in the sounds, speech and speech sfx chunks the wave bank name table
+            (u32 count, then XXTEA-encrypted u32 offsets + "pack\bank" strings; WaveBankNames).
    index:   u32 count, count x (u32 name hash, u32 offset): one entry per object, the hash is joaat of the
             object's lower-case name (checked against both name tables: 238 and 4,543 of 4,543 match).
    the rest: further tables (offset lists), not decoded yet.
@@ -79,6 +80,11 @@ namespace RageLib.GtaVI.Audio
     public int TableAGroups { get; private set; }
     public int TableAHashes { get; private set; }
     public int TableBLength { get; private set; }
+    /// <summary>
+    /// Table B as stored: the wave bank name table (u32 count, then XXTEA-encrypted offsets and "pack\bank" names) in
+    /// the chunks that have one; <see cref="WaveBankNames.Decode"/> reads it.
+    /// </summary>
+    public byte[] TableB { get; private set; }
     /// <summary>Bytes after the index that are not decoded yet.</summary>
     public int UndecodedTail { get; private set; }
 
@@ -97,6 +103,7 @@ namespace RageLib.GtaVI.Audio
       for (int i = 0; i < groups && p + 8 + 8 * i + 8 <= file.Length; i++) hashes += U32(file, p + 12 + 8 * i);
       p += 4 + tableALength;
       int tableBLength = Checked(file, p, "table B");
+      var tableB = file.AsSpan(p + 4, tableBLength).ToArray();
       p += 4 + tableBLength;
 
       long count = U32(file, p);
@@ -122,7 +129,7 @@ namespace RageLib.GtaVI.Audio
       return new RelFile
       {
         Version = version, Data = data, Objects = objects,
-        TableAGroups = groups, TableAHashes = (int)hashes, TableBLength = tableBLength,
+        TableAGroups = groups, TableAHashes = (int)hashes, TableBLength = tableBLength, TableB = tableB,
         UndecodedTail = file.Length - p,
       };
     }

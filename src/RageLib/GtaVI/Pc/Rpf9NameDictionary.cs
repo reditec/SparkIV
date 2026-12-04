@@ -183,6 +183,35 @@ namespace RageLib.GtaVI.Pc
       return found.Count;
     }
 
+    /// <summary>
+    /// Adds the file names the game's wave bank list gives ("pack\bank" entries, <see cref="RageLib.GtaVI.Audio.WaveBankNames"/>):
+    /// every bank's file "bank.awc" (the extension is part of an .awc member's hash), and for the peds' voice banks
+    /// (pack CORE.SPEECH.PED) the language files "bank.zldbmt" (hashed without the extension). Names already known are
+    /// kept. Returns how many were added.
+    /// </summary>
+    public static int AddWaveBanks(IEnumerable<string> entries)
+    {
+      int added = 0;
+      lock (Lock)
+      {
+        foreach (string entry in entries)
+        {
+          int cut = entry.IndexOf('\\');
+          if (cut <= 0 || cut == entry.Length - 1) continue;
+          string pack = entry.Substring(0, cut), bank = entry.Substring(cut + 1).ToLowerInvariant();
+          ulong h = MurmurLow64(Encoding.ASCII.GetBytes(bank + ".awc"));
+          if (!Names.ContainsKey(h)) { Names[h] = new Rpf9Name(bank, ".awc", 'c'); added++; }
+          if (pack.Equals("CORE.SPEECH.PED", StringComparison.OrdinalIgnoreCase))
+          {
+            h = MurmurLow64(Encoding.ASCII.GetBytes(bank));
+            if (!Names.ContainsKey(h)) { Names[h] = new Rpf9Name(bank, ".zldbmt", 'c'); added++; }
+          }
+        }
+        if (added > 0) Dirty = true;
+      }
+      return added;
+    }
+
     /// <summary>Adds a single candidate (any form: "mount:/dir/file.ext", "dir\\file", ...).</summary>
     public static void AddCandidate(string token)
     {

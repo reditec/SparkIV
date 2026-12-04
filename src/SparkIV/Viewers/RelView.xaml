@@ -156,6 +156,58 @@
                 </Grid>
             </PivotItem>
 
+            <PivotItem x:Name="WaveBanksTab" Header="Wave banks" Visibility="Collapsed">
+                <Border CornerRadius="{ThemeResource OverlayCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Name="WaveBanksInfo" Padding="20,10,20,4" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Grid Grid.Row="1" Padding="12,4,24,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="2*" MinWidth="160" />
+                                <ColumnDefinition Width="3*" MinWidth="200" />
+                                <ColumnDefinition Width="96" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="#" Padding="8,4" Style="{StaticResource CaptionTextBlockStyle}" />
+                            <TextBlock Grid.Column="1" Text="Pack" Padding="8,4" Style="{StaticResource CaptionTextBlockStyle}" />
+                            <TextBlock Grid.Column="2" Text="Bank" Padding="8,4" Style="{StaticResource CaptionTextBlockStyle}" />
+                            <TextBlock Grid.Column="3" Text="Container" Padding="8,4" Style="{StaticResource CaptionTextBlockStyle}"
+                                       ToolTipService.ToolTip="joaat(&quot;pack/bank&quot;), as the sounds refer to the bank" />
+                        </Grid>
+                        <ListView x:Name="WaveBankList" Grid.Row="2" SelectionMode="Single">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                                    <Setter Property="MinHeight" Value="28" />
+                                    <Setter Property="Padding" Value="12,0" />
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
+                            <ListView.ItemTemplate>
+                                <DataTemplate x:DataType="local:WaveBankRow">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="80" />
+                                            <ColumnDefinition Width="2*" MinWidth="160" />
+                                            <ColumnDefinition Width="3*" MinWidth="200" />
+                                            <ColumnDefinition Width="96" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{x:Bind NumberText}" VerticalAlignment="Center" Padding="8,0" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Grid.Column="1" Text="{x:Bind Pack}" VerticalAlignment="Center" Padding="8,0" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True" />
+                                        <TextBlock Grid.Column="2" Text="{x:Bind Bank}" VerticalAlignment="Center" Padding="8,0" TextTrimming="CharacterEllipsis" IsTextSelectionEnabled="True" />
+                                        <TextBlock Grid.Column="3" Text="{x:Bind HashText}" VerticalAlignment="Center" Padding="8,0" FontFamily="Cascadia Mono, Consolas, Courier New" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </Grid>
+                </Border>
+            </PivotItem>
+
             <PivotItem x:Name="OverviewTab" Header="Overview">
                 <Border CornerRadius="{ThemeResource OverlayCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">

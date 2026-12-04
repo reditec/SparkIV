@@ -37,7 +37,7 @@ namespace SparkIV.WinUI.Viewers
   /// </summary>
   internal sealed class RelViewer : IViewer
   {
-    private static readonly string[] FormatNames = { "Overview", "Objects", "Objects with fields" };
+    private static readonly string[] FormatNames = { "Overview", "Objects", "Objects with fields", "Wave banks" };
 
     /// <summary>"Objects with data" shows at most this many objects (the sounds have about 242,000).</summary>
     private const int MaxDataObjects = 20000;
@@ -60,6 +60,24 @@ namespace SparkIV.WinUI.Viewers
       /// <summary>References by name hash (chunks other than the sounds): to objects of this file or a category.</summary>
       public Dictionary<RelObject, List<(int at, string target, uint key)>> KeyRefs = new Dictionary<RelObject, List<(int, string, uint)>>();
       public Dictionary<uint, (int number, RelObject obj)> ByKey = new Dictionary<uint, (int, RelObject)>();
+      /// <summary>The wave bank names of table B ("pack\bank"), decrypted; null when the chunk has none or it could not be read.</summary>
+      public string[]? WaveBanks;
+      /// <summary>Why table B was not read, when it has data.</summary>
+      public string? WaveBanksNote;
+    }
+
+    /// <summary>The wave bank names of table B, decrypted with a key from the game's executable (Xbox or PS5).</summary>
+    private static void ReadWaveBanks(Loaded loaded)
+    {
+      var tableB = loaded.Rel.TableB;
+      if (tableB == null || tableB.Length <= 8) return;
+      var exe = RageLib.FileSystem.GtaVIFileSystem.LoadedExecutable;
+      var keys = WaveBankNames.KeysFrom(exe);
+      loaded.WaveBanks = WaveBankNames.Decode(tableB, keys);
+      if (loaded.WaveBanks == null)
+        loaded.WaveBanksNote = exe == null ? "the game's executable is not known (open the game folder)"
+          : keys.Count == 0 ? "no key found in " + System.IO.Path.GetFileName(exe)
+          : "none of the keys in " + System.IO.Path.GetFileName(exe) + " decrypts it";
     }
 
     /// <summary>The object keys of a sibling chunk whose file name starts with <paramref name="prefix"/>, or null.</summary>
@@ -140,6 +158,8 @@ namespace SparkIV.WinUI.Viewers
         if (name != null) loaded.Names[obj.NameHash] = name;
       }
 
+      ReadWaveBanks(loaded);
+
       var refs = rel.FindStreamRefs();
       foreach (var (obj, list) in refs.ByObject)
         loaded.Streams[obj] = list.Select(r => r.name).Distinct().ToList();
@@ -165,6 +185,14 @@ namespace SparkIV.WinUI.Viewers
                                       h => ScriptTypesVI.LookupHashString(h), h => names.TryGetValue(h, out var n) ? n : ScriptTypesVI.LookupHashString(h));
         var containers = loaded.Sounds.Containers();
         foreach (var (h, name) in BankNames(file, containers)) banks[h] = name;
+        // The chunk's own wave bank list names every bank: container = joaat("pack/bank").
+        if (loaded.WaveBanks != null)
+          foreach (var wb in loaded.WaveBanks)
+          {
+            string name = wb.Replace('\\', '/').ToLowerInvariant();
+            uint h = AwcNames.Joaat(name);
+            if (containers.Contains(h)) banks[h] = name;
+          }
         loaded.BanksKnown = banks.Count;
         loaded.BanksUsed = containers.Count;
       }
@@ -180,6 +208,8 @@ namespace SparkIV.WinUI.Viewers
     {
       0 => Overview(l),
       1 => Objects(l, withData: false),
+      3 => l.WaveBanks == null ? "# no wave bank names in this file\n"
+        : "# " + l.FileName + ": the game's wave banks (pack\\bank), " + N(l.WaveBanks.Length) + " in list order\n" + string.Join("\n", l.WaveBanks) + "\n",
       _ => Objects(l, withData: true),
     };
 
@@ -276,8 +306,10 @@ namespace SparkIV.WinUI.Viewers
           .Append(" of them named\n");
       if (rel.TableAGroups > 0)
         sb.Append("table A          ").Append(N(rel.TableAGroups)).Append(" groups, ").Append(N(rel.TableAHashes)).Append(" hashes\n");
-      if (rel.TableBLength > 4)
-        sb.Append("table B          ").Append(N(rel.TableBLength)).Append(" bytes (not decoded)\n");
+      if (l.WaveBanks != null)
+        sb.Append("wave banks       ").Append(N(l.WaveBanks.Length)).Append(" names in table B (decrypted with a key from the game's executable; tab \"Wave banks\")\n");
+      else if (rel.TableBLength > 8)
+        sb.Append("table B          ").Append(N(rel.TableBLength)).Append(" bytes, wave bank names not read: ").Append(l.WaveBanksNote ?? "unknown layout").Append('\n');
       sb.Append("after the index  ").Append(N(rel.UndecodedTail)).Append(" bytes of further tables (not decoded)\n");
       sb.Append('\n');
       sb.Append("# Objects per type (the first byte of each object)\n");

@@ -132,6 +132,65 @@ namespace RageLib.FileSystem
         using (var fs = System.IO.File.OpenRead(path))
           HarvestText(fs, entries, 0, 1);
       Build(entries);
+      if (gameArchive && baseOffset == 0 && Path.GetFileName(path).StartsWith("audio", StringComparison.OrdinalIgnoreCase))
+        AddWaveBankNames();
+    }
+
+    private static readonly object WaveBanksLock = new object();
+    private static string _waveBanksExe;
+
+    /// <summary>
+    /// Names the audio banks from the game's own wave bank lists (table B of the audio metadata chunks in
+    /// core.metadata.rpf, decrypted with keys from the executable; WaveBankNames), once per executable, before the
+    /// nested sound archives are opened. Names already known are kept; nothing happens if the lists can't be read.
+    /// </summary>
+    private void AddWaveBankNames()
+    {
+      string exe = _cipherExe;
+      if (exe == null) return;
+      lock (WaveBanksLock)
+      {
+        if (string.Equals(_waveBanksExe, exe, StringComparison.OrdinalIgnoreCase)) return;
+        _waveBanksExe = exe;
+      }
+      try
+      {
+        var keys = RageLib.GtaVI.Audio.WaveBankNames.KeysFrom(exe);
+        if (keys.Count == 0) return;
+        RageLib.FileSystem.Common.File meta = null;
+        void Find(RageLib.FileSystem.Common.Directory d)
+        {
+          foreach (var o in d)
+          {
+            if (meta != null) return;
+            if (o is RageLib.FileSystem.Common.Directory sd) Find(sd);
+            else if (o is RageLib.FileSystem.Common.File f && f.Name.Equals("core.metadata.rpf", StringComparison.OrdinalIgnoreCase)) meta = f;
+          }
+        }
+        Find(RootDirectory);
+        if (meta == null) return;
+        var inner = new GtaVIFileSystem();
+        inner.OpenNested(_path, meta.Offset, meta.CompressedSize);
+        var names = new List<string>();
+        void Read(RageLib.FileSystem.Common.Directory d)
+        {
+          foreach (var o in d)
+          {
+            if (o is RageLib.FileSystem.Common.Directory sd) { Read(sd); continue; }
+            if (o is not RageLib.FileSystem.Common.File f || !f.Name.EndsWith(".rel", StringComparison.OrdinalIgnoreCase)) continue;
+            var rel = RageLib.GtaVI.Audio.RelFile.Parse(f.GetData());
+            if (rel.TableB != null && rel.TableB.Length > 8 &&
+                RageLib.GtaVI.Audio.WaveBankNames.Decode(rel.TableB, keys) is string[] list)
+              names.AddRange(list);
+          }
+        }
+        Read(inner.RootDirectory);
+        if (Rpf9NameDictionary.AddWaveBanks(names) > 0) SaveNames();
+      }
+      catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or EndOfStreamException or ArgumentException)
+      {
+        // the names are optional
+      }
     }
 
     /// <summary>Decrypts and parses the TOC of the archive at <paramref name="baseOffset"/>

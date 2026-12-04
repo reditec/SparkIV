@@ -46,6 +46,7 @@ namespace SparkIV.WinUI.Viewers
     private bool _ascending = true;
     private Dictionary<int, List<int>>? _usedBy;
     private RelRow? _current;
+    private readonly WaveBankRow[]? _waveBanks;
     /// <summary>The sound decoder keeps caches: one caller at a time (the view and the background reference scan).</summary>
     private readonly object _decodeLock = new object();
 
@@ -82,6 +83,16 @@ namespace SparkIV.WinUI.Viewers
 
       OverviewText.Text = RelViewer.Text(loaded, 0);
       ObjectsTab.Header = "Objects (" + objects.Count.ToString("N0") + ")";
+      if (loaded.WaveBanks != null)
+      {
+        _waveBanks = loaded.WaveBanks.Select((name, i) => new WaveBankRow(i, name)).ToArray();
+        WaveBanksTab.Header = "Wave banks (" + _waveBanks.Length.ToString("N0") + ")";
+        WaveBanksTab.Visibility = Visibility.Visible;
+        int packs = _waveBanks.Select(w => w.Pack.ToLowerInvariant()).Distinct().Count();
+        WaveBanksInfo.Text = "The game's list of its wave banks (table B of this file, stored encrypted and decrypted with a key " +
+                             "from the game's executable): " + _waveBanks.Length.ToString("N0") + " banks in " + packs.ToString("N0") +
+                             " packs. A bank's file is <bank>.awc in the pack's archive (sfx\\<pack>.rpf).";
+      }
       ShowRows();
       _ = BuildUsedByAsync();
     }
@@ -105,6 +116,11 @@ namespace SparkIV.WinUI.Viewers
       }
       var shown = rows.ToList();
       ObjectList.ItemsSource = shown;
+      if (_waveBanks != null)
+        WaveBankList.ItemsSource = filter.Length == 0 ? _waveBanks
+          : _waveBanks.Where(w => w.Pack.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+                                  w.Bank.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
+                                  w.HashText.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
       var rel = _loaded.Rel;
       int named = _all.Count(r => r.HasName);
       InfoText.Text = shown.Count.ToString("N0") + " of " + _all.Length.ToString("N0") + " objects   ·   " + _loaded.Kind +
@@ -281,5 +297,24 @@ namespace SparkIV.WinUI.Viewers
     public string TypeText => Object.Type.ToString(CultureInfo.InvariantCulture);
     public string SizeText => Object.Size.ToString("N0") + " B";
     public string LinkText => NumberText + "   " + Name + "   (type " + TypeText + ")";
+  }
+
+  /// <summary>One entry of the game's wave bank list ("pack\bank").</summary>
+  public sealed class WaveBankRow
+  {
+    public WaveBankRow(int number, string entry)
+    {
+      Number = number;
+      int cut = entry.IndexOf('\\');
+      Pack = cut < 0 ? "" : entry.Substring(0, cut);
+      Bank = cut < 0 ? entry : entry.Substring(cut + 1);
+      HashText = AwcNames.Joaat(entry.Replace('\\', '/').ToLowerInvariant()).ToString("X8", CultureInfo.InvariantCulture);
+    }
+
+    public int Number { get; }
+    public string Pack { get; }
+    public string Bank { get; }
+    public string HashText { get; }
+    public string NumberText => "#" + Number.ToString(CultureInfo.InvariantCulture);
   }
 }
