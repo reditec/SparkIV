@@ -175,6 +175,8 @@ static class Program
         Console.WriteLine($"{files.Length} scripts");
         var (stats, texts) = Run(files, codec, load);
         Print("decompiled", stats);
+        if (DanglingLog != null)
+            foreach (var d in DanglingLog.Take(20)) Console.WriteLine("  else after a switch or loop: " + d);
         if (dump != null)
         {
             Directory.CreateDirectory(dump);
@@ -306,6 +308,9 @@ static class Program
         return set;
     }
 
+    /// <summary>Functions with an else after a switch or loop brace (first lines), printed after the run.</summary>
+    static readonly List<string>? DanglingLog = new List<string>();
+
     static void Check(string text, Stats s)
     {
         s.Lines += text.Count(c => c == '\n');
@@ -338,6 +343,24 @@ static class Program
                 {
                     int p = k - 1; while (p >= 0 && body[p].Trim().Length == 0) p--;
                     if (p < 0 || body[p].Trim() != "}" || Ind(body[p]) != Ind(l)) s.DanglingElse++;
+                    else
+                    {
+                        // the brace must close an if or else block, not a switch or loop ("switch (x) { ... } else")
+                        int bi = Ind(body[p]), open = p - 1, d = 0;
+                        for (; open >= 0; open--)
+                        {
+                            if (Ind(body[open]) != bi) continue;
+                            string ot = body[open].Trim();
+                            if (ot == "}" || ot.StartsWith("} while", StringComparison.Ordinal)) d++;
+                            else if (ot == "{") { if (d == 0) break; d--; }
+                        }
+                        string head = open > 0 ? body[open - 1].Trim() : "";
+                        if (!(head == "else" || head.StartsWith("if (", StringComparison.Ordinal) || head.StartsWith("else if (", StringComparison.Ordinal)))
+                        {
+                            s.DanglingElse++;
+                            if (DanglingLog != null) lock (DanglingLog) DanglingLog.Add(body[0].Trim() + " | " + head);
+                        }
+                    }
                 }
                 // a statement right after a jump, in the same block
                 if (t.StartsWith("return", StringComparison.Ordinal) && t.EndsWith(";", StringComparison.Ordinal) ||

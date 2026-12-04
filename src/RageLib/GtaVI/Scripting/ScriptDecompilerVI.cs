@@ -1,4 +1,4 @@
-﻿/**********************************************************************\
+/**********************************************************************\
 
  RageLib - SparkIV
  GTA VI script decompiler: bytecode -> structured pseudo-code.
@@ -1264,6 +1264,7 @@ namespace RageLib.GtaVI.Scripting
           if (hasGoto && !NoChoicePasses)
           {
             // a merged value in one line makes the tail after a chain short enough to copy
+            if (!NoSwitchJoinsWide && BreakChoices(lines)) any = true;
             for (int round = 0; round < 8 && AssignChoices(lines); round++) any = true;
             if (SinkTail(lines)) any = true;
             if (LoopValueBreak(lines)) any = true;
@@ -1278,6 +1279,7 @@ namespace RageLib.GtaVI.Scripting
         if (!NoChoicePasses)
         {
           bool chose = false;
+          if (!NoSwitchJoinsWide && BreakChoices(lines)) chose = true;
           for (int round = 0; round < 8 && AssignChoices(lines); round++) chose = true;
           if (chose) InlineOnce();
           // sN = E;  if (sN) ...  ->  if (E) ...   and  if (c ? 0 : x)  ->  if (!c && x)
@@ -2079,6 +2081,30 @@ namespace RageLib.GtaVI.Scripting
           }
           return -1;
         }
+        // after "if (v != K) { ... }" ending at line `close`: K goes on after the tree, or into an else block that
+        // follows ("} else { ...; return; }": K's case gets that body). Returns the index after it all, or -1.
+        int NeTarget(string k, int close, int id)
+        {
+          int nx = close + 1;
+          while (nx < lines.Count && lines[nx].Trim().Length == 0) nx++;
+          if (nx >= lines.Count || !IsElse(lines[nx]) || Ind(lines[nx]) != id) { cases.Add((k, AfterTree)); return close + 1; }
+          // 2026-12-05: before, K went on after the tree and the else stayed behind the new switch ("} else {")
+          if (NoHashElse) return -1;
+          if (lines[nx].Trim() != "else" || nx + 1 >= lines.Count || lines[nx + 1].Trim() != "{" || Ind(lines[nx + 1]) != id) return -1;
+          int bc = nx + 2;
+          while (bc < lines.Count && !(lines[bc].Trim().Length > 0 && Ind(lines[bc]) <= id)) bc++;
+          if (bc >= lines.Count || lines[bc].Trim() != "}" || Ind(lines[bc]) != id) return -1;
+          // an else chain going on after this block is not part of the tree
+          int nx2 = bc + 1; while (nx2 < lines.Count && lines[nx2].Trim().Length == 0) nx2++;
+          if (nx2 < lines.Count && IsElse(lines[nx2])) return -1;
+          int lastB = bc - 1; while (lastB > nx + 1 && lines[lastB].Trim().Length == 0) lastB--;
+          if (lastB <= nx + 1 || !IsTerminator(lines[lastB].Trim()) || Ind(lines[lastB]) != id + 4) return -1;
+          var rel = new List<string>();
+          for (int q = nx + 2; q <= lastB; q++) rel.Add(lines[q].Trim().Length == 0 ? "" : new string(' ', Ind(lines[q]) - id - 4) + lines[q].TrimStart());
+          if (rel.Any(x => LabelLine.IsMatch(x)) || HasOuterBreak(rel, 0, rel.Count - 1)) return -1;
+          cases.Add((k, "=" + string.Join("\u0001", rel)));
+          return bc + 1;
+        }
         int Neg(int at, int id)
         {
           string t = lines[at].Trim();
@@ -2091,8 +2117,7 @@ namespace RageLib.GtaVI.Scripting
           {
             string term = lines[at + 2].Trim();
             if (def == null) def = term; else if (def != term) return -1;
-            cases.Add((ne.Groups[2].Value, AfterTree));
-            return at + 4;
+            return NeTarget(ne.Groups[2].Value, at + 3, id);
           }
           if (rest.Length > 0)
           {
@@ -2104,8 +2129,7 @@ namespace RageLib.GtaVI.Scripting
           if (at + 1 >= lines.Count || lines[at + 1].Trim() != "{" || Ind(lines[at + 1]) != id) return -1;
           int inner = Neg(at + 2, id + 4);
           if (inner < 0 || inner >= lines.Count || lines[inner].Trim() != "}" || Ind(lines[inner]) != id) return -1;
-          cases.Add((ne.Groups[2].Value, AfterTree));
-          return inner + 1;
+          return NeTarget(ne.Groups[2].Value, inner, id);
         }
         int end = Seq(i, ind);
         bool leafBreak = cases.Any(c => c.label == "=break;");
@@ -2224,6 +2248,10 @@ namespace RageLib.GtaVI.Scripting
     internal static bool NoGotoPasses = Environment.GetEnvironmentVariable("SPARKIV_NO_GOTO_PASSES") == "1";
     internal static bool NoChoicePasses = Environment.GetEnvironmentVariable("SPARKIV_NO_VALUE_PASSES") == "1";
     internal static bool NoBlockBreaks = Environment.GetEnvironmentVariable("SPARKIV_NO_BLOCK_BREAKS") == "1";
+    /// <summary>SwitchJoins pattern B as before 2026-12-05 (join label in the same block, no other jumps to it, S without jumps).</summary>
+    internal static bool NoSwitchJoinsWide = Environment.GetEnvironmentVariable("SPARKIV_NO_SWITCH_JOINS_WIDE") == "1";
+    /// <summary>HashSwitches as before 2026-12-05: "if (v != K) { ... } else { E }" sent K past the tree (wrong).</summary>
+    internal static bool NoHashElse = Environment.GetEnvironmentVariable("SPARKIV_HASH_ELSE_OLD") == "1";
     internal static bool NoLocalNames = Environment.GetEnvironmentVariable("SPARKIV_NO_LOCAL_NAMES") == "1";
     internal static bool NoReadability = Environment.GetEnvironmentVariable("SPARKIV_NO_READABILITY") == "1";
 
@@ -4147,6 +4175,34 @@ namespace RageLib.GtaVI.Scripting
       return changed;
     }
 
+    /// <summary>
+    /// if (c) { x = a; break; } x = b; break;  ->  if (c) { x = a; } else { x = b; } break;   (for AssignChoices, which
+    /// makes it x = c ? a : b;). Both sides must assign the same variable. Returns true if anything changed.
+    /// </summary>
+    private static bool BreakChoices(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      bool changed = false;
+      for (int k = 0; k + 6 < lines.Count; k++)
+      {
+        var h = System.Text.RegularExpressions.Regex.Match(lines[k], @"^(\s*)if \((.*)\)$");
+        if (!h.Success) continue;
+        int ind = h.Groups[1].Value.Length;
+        if (lines[k + 1].Trim() != "{" || Ind(lines[k + 1]) != ind || Ind(lines[k + 2]) != ind + 4 ||
+            lines[k + 3].Trim() != "break;" || Ind(lines[k + 3]) != ind + 4 || lines[k + 4].Trim() != "}" || Ind(lines[k + 4]) != ind ||
+            Ind(lines[k + 5]) != ind || lines[k + 6].Trim() != "break;" || Ind(lines[k + 6]) != ind) continue;
+        var a = ChoiceAssign.Match(lines[k + 2].Trim());
+        var b = ChoiceAssign.Match(lines[k + 5].Trim());
+        if (!a.Success || !b.Success || a.Groups[1].Value != b.Groups[1].Value) continue;
+        string pad = h.Groups[1].Value;
+        string sa = lines[k + 2], sb = lines[k + 5];
+        lines.RemoveRange(k + 1, 6);
+        lines.InsertRange(k + 1, new[] { pad + "{", sa, pad + "}", pad + "else", pad + "{", pad + "    " + sb.TrimStart(), pad + "}", pad + "break;" });
+        changed = true;
+      }
+      return changed;
+    }
+
     private static readonly System.Text.RegularExpressions.Regex ChoiceAssign =
       new System.Text.RegularExpressions.Regex(@"^((?:s|local)\d+) = (.+);$");
 
@@ -4619,19 +4675,38 @@ namespace RageLib.GtaVI.Scripting
         if (done) continue;
         // pattern B: the switch, then statements S without labels, then J:, and the arms leave by goto J (past S) or
         // by break (into S). Every jump to J becomes break, and S moves to every break that leaves the switch.
+        // J may also be where the block around the switch falls out to (S runs to the block's end), other code may
+        // jump to J as well (the label stays), and S may itself jump to J (a break once S is in the switch).
         {
           int s = close + 1;
           int e = s;
           while (e < lines.Count && !LabelLine.IsMatch(lines[e]) && !(lines[e].Trim() == "}" && Ind(lines[e]) < ind)) e++;
-          if (e >= lines.Count || !LabelLine.IsMatch(lines[e]) || Ind(lines[e]) != ind - 2) continue;
-          string join = LabelLine.Match(lines[e]).Groups[1].Value;
+          if (e >= lines.Count) continue;
+          string? joinName;
+          if (LabelLine.IsMatch(lines[e])) joinName = Ind(lines[e]) == ind - 2 ? LabelLine.Match(lines[e]).Groups[1].Value : null;
+          else joinName = NoSwitchJoinsWide ? null : FallsTo(lines, e);
+          if (joinName == null) continue;
+          if (NoSwitchJoinsWide && RefsOutside(joinName) != 0) continue;
+          string join = joinName;
           string gotoJ = "goto " + join + ";";
-          if (RefsOutside(join) != 0 || !arms.Any(a => a.Body.Any(x => x.Contains(gotoJ)))) continue;
+          if (!arms.Any(a => a.Body.Any(x => x.Contains(gotoJ)))) continue;
           var inter = lines.GetRange(s, e - s).Where(x => x.Trim().Length > 0).ToList();
           // a break in S belongs to a loop around the switch and would bind to the switch once moved
-          if (inter.Any(x => Ind(x) < ind || x.Contains(gotoJ) || x.Trim() == "break;" || x.TrimEnd().EndsWith(" break;", StringComparison.Ordinal) ||
+          if (inter.Any(x => Ind(x) < ind || x.Trim() == "break;" || x.TrimEnd().EndsWith(" break;", StringComparison.Ordinal) ||
                              x.Trim().StartsWith("case ", StringComparison.Ordinal) || x.Trim().StartsWith("default:", StringComparison.Ordinal))) continue;
           var interRel = inter.Select(x => new string(' ', Ind(x) - ind) + x.TrimStart()).ToList();
+          // a jump to J in S leaves the switch as a break once S is in an arm: not from a loop or switch of S, and only
+          // as a whole statement ("goto J;" or "if (c) goto J;")
+          bool sOk = true;
+          for (int k = 0; k < interRel.Count && sOk; k++)
+          {
+            if (!interRel[k].Contains(gotoJ)) continue;
+            string t = interRel[k].Trim();
+            if (NoSwitchJoinsWide || InsideLoopOrSwitch(interRel, k) || !(t == gotoJ || t.StartsWith("if (", StringComparison.Ordinal) && t.EndsWith(") " + gotoJ, StringComparison.Ordinal)))
+              sOk = false;
+            else interRel[k] = interRel[k].Replace(gotoJ, "break;");
+          }
+          if (!sOk) continue;
           bool ok = true;
           foreach (var a in arms)
           {
@@ -4709,8 +4784,16 @@ namespace RageLib.GtaVI.Scripting
             newArms.Remove(shared); newArms.Add(shared);
           }
           var outLines = PrintSwitch(head, ind, newArms);
-          lines.RemoveRange(i, e + 1 - i);   // switch, S and the join label
+          // switch and S; the join label stays (other jumps may still need it; unused labels go later), and so does
+          // the closing brace when S ran to the end of its block
+          lines.RemoveRange(i, e - i);
           lines.InsertRange(i, outLines);
+          // a join label right after the switch that nothing jumps to any more goes now (as before), so the next passes
+          // see the switch and what follows as one block
+          int jl = i + outLines.Count;
+          if (jl < lines.Count && LabelLine.IsMatch(lines[jl]) && LabelLine.Match(lines[jl]).Groups[1].Value == join &&
+              !lines.Any(x => x.Contains(gotoJ)))
+            lines.RemoveAt(jl);
           changed = true;
         }
       }
