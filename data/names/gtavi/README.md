@@ -51,7 +51,7 @@ The tables are split by top-level archive, and further by archive path, so that 
 | `path` | that path, `/` separators, with extension. Lower case, unless a game file writes the name with capitals: then that spelling is kept (`sfx/Core.Dispatch.Dispatch_central.rpf` from audio.rpf's `core.metadata.rpf/config/packlist_rel.txt`). The hash is always over the lower-case form. |
 | `status` | see above |
 | `sources` | ids from `sources.tsv` that list this name. Two or more ids mean independent confirmation. |
-| `evidence` | `game:audio-metadata` (`.awc` banks) = the sounds chunk names this bank as joaat("<sfx pack>/<bank>"), a second hash independent of the path hash; such a name is at least `verified` (`tools/re/names/confirm_banks_from_sounds.py`). `hash64` = hash recomputed by SparkIV. `game:exe`, `game:archives`, `game:conversations`, `game:audio`, `game:speech` = the text (full path or file name) occurs in that part of the game data. `ext:*` see above. |
+| `evidence` | `game:audio-metadata` (`.awc` banks) = the sounds chunk names this bank as joaat("<sfx pack>/<bank>"), a second hash independent of the path hash; such a name is at least `verified` (`tools/re/names/confirm_banks_from_sounds.py`). `game:script-namecode` (`.zscript`) = the program header stores joaat(script name) at `+0x10`, and it matches. `game:script-joaat` = the story scripts pass joaat(name) as a constant (waypoint recordings: `TASK::REQUEST_WAYPOINT_RECORDING` and related natives with "mission/route"; anim scenes: the full `scripted@…` name), a second hash independent of the path hash. `derived:numbered-sibling` = a numbered sibling of such a name (`…path1` next to `…path3`), backed by the 64-bit hash only. `hash64` = hash recomputed by SparkIV. `game:exe`, `game:archives`, `game:conversations`, `game:audio`, `game:speech` = the text (full path or file name) occurs in that part of the game data. `ext:*` see above. |
 | `archive` | the first archive the member is in (path from the game folder) |
 | `count` | in how many archives a member with this hash is (identical paths share a hash) |
 | `note` | e.g. `method:pattern` for the way SparkIV research found the name; `candidates:` if sources disagree; `listed:<archive path>` = a plain-text list in the game data names it (set by `tools/re/names/confirm_from_list.py`) |
@@ -98,6 +98,30 @@ joaat runs from left to right. A stem whose 32-bit state matches that of a real 
 suffixes at once, so a family adds little certainty. A control run with every word reversed gave about 180 chance names
 outside the RDR2 lists (2.6 %). That is why only RDR2-listed and bank-prefixed names are `likely`. Word pairs and the
 game-data identifiers were tried, but they raised the control run as much as the real one, so they were left out.
+
+## banks.tsv
+
+Audio bank names that are **not** file names. In most packs a bank's file is `<bank>.awc`, so its name sits in
+`files/*.tsv`. Core.Score (`audio.rpf` member `00004`, the mission music) is different: the bank list in the audio
+configuration (`audioconfig_common`, object `DB84788C`, records `{container, size, size, flags, pack id, type}`) names
+each bank by its container hash joaat(<pack> + "/" + bank), but the 64-bit hashes of the bank files are not
+murmur64("<bank>.awc"). The file names are still unknown, so the bank names are kept here and the files stay unnamed.
+
+The pack name itself is not known either. Its inner joaat state (the hash state after the pack name, before the "/") was
+recovered instead: 9 known bank names of other lists undo to the same state from 9 containers of this pack.
+
+| Column | Contents |
+|---|---|
+| `hash` | the container: joaat continued from `state` over "/" + bank (hex) |
+| `bank` | the bank name, lower case; empty while unknown |
+| `status` | `likely`: the 32-bit container matches **and** the name sorts between its named neighbours (the bank list is in byte order of the names). `guess`: the same, but the name came from a wide GPU search where a chance hit was not far off (`note` gives the odds). `unnamed`: no name yet. |
+| `sources`, `evidence` | as above; `pack-state` = one of the names the state was recovered from, `list-order` = checked against the list order |
+| `pack`, `state` | the bank list's pack id and the recovered inner state (`5c5c88c5`, `06105d51`) |
+| `list_pos` | position in the bank list (0-242) |
+| `file` | the 64-bit member hash of the bank's file in `archive`, so the name can be shown next to the unnamed file |
+| `note` | `method:` how the name was found; `listened:` what the music is, where someone identified it by ear |
+
+`verify` recomputes the containers. SparkIV does not ship this table yet.
 
 ## shaders.tsv
 
