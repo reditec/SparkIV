@@ -328,6 +328,11 @@ VM model:
     object, local written once) is X in every read up to the end of its block or the next `sN = ` at its level,
     unless sN is set again inside or a label lies in between (`s0 = arg0; if (...) {...} s0->q_230 = obj7;` →
     `arg0->q_230 = obj7;`): 191,886 → 160,031, 15.22 M lines. `SPARKIV_NO_OBJ_ALIASES=1` turns all three off.
+    After these steps the single-read inlining and the struct-literal folding run once more (they find new single
+    reads: `local1 = {}; f(x, local1);` → `f(x, {});`, `local0 = arg0->q_80; foreach (local2 in local0)` →
+    `foreach (local2 in arg0->q_80)`): 15.05 M lines. A struct value is no longer moved when the slot after its
+    variable is named on its own (`local22 = {}` zeroes local22 and local23: moving `{}` alone would leave local23
+    unset). `SPARKIV_NO_LATE_FOLD=1` turns the second round off.
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it

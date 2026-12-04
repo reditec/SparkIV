@@ -1135,6 +1135,14 @@ namespace RageLib.GtaVI.Scripting
           var d = TempDef.Match(lines[i]);
           if (!d.Success) continue;
           string v = d.Groups[2].Value, e = d.Groups[3].Value;
+          // a struct value ("{}" from a memset of several slots, "{ .a = x }") may set the slots after v as well:
+          // when the next slot is named on its own, moving the value would leave it unset
+          if (e.StartsWith("{", StringComparison.Ordinal))
+          {
+            var nm = System.Text.RegularExpressions.Regex.Match(v, @"^(local|s)(\d+)$");
+            if (nm.Success && System.Text.RegularExpressions.Regex.IsMatch(all,
+                  @"\b" + nm.Groups[1].Value + (int.Parse(nm.Groups[2].Value, CultureInfo.InvariantCulture) + 1).ToString(CultureInfo.InvariantCulture) + @"\b")) continue;
+          }
           // pointer to a stable place, used only as v->f inside the defining block: v->f  ->  X.f
           if (System.Text.RegularExpressions.Regex.IsMatch(e, @"^&[\w]+(\[\d+\])?(\.\w+)*$") && counts.TryGetValue(v, out int pn) && pn < 1000)
           {
@@ -1327,6 +1335,8 @@ namespace RageLib.GtaVI.Scripting
       if (!NoReadability && !NoWholeCopies) WholeCopies(lines);
       // obj5 = new T; local38 = obj5; local38->d_C = 1;  ->  obj5->d_C = 1;   (one object, one name)
       if (!NoReadability && !NoObjAliases) { ObjAliases(lines); StructAliases(lines); MergedAliases(lines); }
+      // the passes above leave new single reads and struct builders: once more
+      if (!NoReadability && !NoLateFold) { InlineOnce(); FoldStructLiterals(lines); }
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -1360,6 +1370,7 @@ namespace RageLib.GtaVI.Scripting
     /// never taken, or a field path read where at most the enclosing call runs before it in that statement.
     /// </summary>
     private static readonly bool NoObjAliases = Environment.GetEnvironmentVariable("SPARKIV_NO_OBJ_ALIASES") == "1";
+    private static readonly bool NoLateFold = Environment.GetEnvironmentVariable("SPARKIV_NO_LATE_FOLD") == "1";
     private static readonly System.Text.RegularExpressions.Regex ObjAlias =
       new System.Text.RegularExpressions.Regex(@"^(\s*)(local\d+) = (obj\d+|local\d+|arg\d+);$");
 
