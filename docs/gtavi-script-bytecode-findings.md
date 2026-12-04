@@ -278,8 +278,14 @@ VM model:
     inside an arm of an outer switch it took the following outer arms along: `case 1:` of `switch (state - 1)` was
     printed as a case of the inner `switch (local2)` (18 story scripts, e.g. moneykidnap `T_D9::v82`). A case line
     of an enclosing switch now ends the block. Also, a labeled block that only one switch arm jumps to and that ends
-    in a return moves into that arm even when it holds a switch of its own (gotos 68,721 → 67,501, labels 25,180 →
-    24,005).
+    in a return moves into that arm even when it holds a switch of its own, or labels only it jumps to (gotos
+    68,721 → 67,274, labels 25,180 → 23,885).
+
+18. **break in a hash compare tree (2026-12-04, a correctness fix).** When the tree's default (or a leaf
+    `if (v == K) break;`) is a `break;`, it leaves the loop or switch around the tree. Rebuilt as `switch (v)` it
+    became `default: break;`, which only leaves the new switch and runs the code after it: in sexrobots `func_634`
+    unknown values ran the block meant for `0x5AE7AF4C`. Such trees now stay as compares (6 functions, +45 gotos).
+    `SPARKIV_HASH_BREAK_OLD=1` gives the old output for comparison.
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it

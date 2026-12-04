@@ -1483,6 +1483,7 @@ namespace RageLib.GtaVI.Scripting
           return inner + 1;
         }
         int end = Seq(i, ind);
+        bool leafBreak = cases.Any(c => c.label == "=break;");
         // cases that go on after the tree jump to the label right after it
         bool hasAfter = end > 0 && cases.Any(c => c.label == AfterTree);
         if (hasAfter)
@@ -1495,6 +1496,9 @@ namespace RageLib.GtaVI.Scripting
         }
         if (end < 0 || def == null || cases.Count < 3 || (les == 0 && cases.Count < 4)) continue;
         if (cases.Select(c => c.k).Distinct().Count() != cases.Count) continue;
+        // a "break;" in the tree leaves the loop or switch around it; inside the new switch it would only leave the
+        // switch and go on after it (a leaf "if (v == K) break;" as well)
+        if (!HashBreakOld && (def == "break;" || leafBreak)) continue;
         // the tree must end its block (next line: a label, a closing brace, the next case or the end)
         int nx = end; while (nx < lines.Count && lines[nx].Trim().Length == 0) nx++;
         // (code right after the tree is fine when some cases fall through to it)
@@ -1598,6 +1602,8 @@ namespace RageLib.GtaVI.Scripting
 
     /// <summary>The text passes on one function's text (tests).</summary>
     internal static string RunTextPasses(string text) => InlineTemps(text.Replace("\r\n", "\n"));
+
+    private static readonly bool HashBreakOld = Environment.GetEnvironmentVariable("SPARKIV_HASH_BREAK_OLD") == "1";
 
     /// <summary>A "case K:" / "default:" line (also the one-line form "case K: goto L;").</summary>
     private static bool IsCaseLine(string l)
@@ -1806,6 +1812,23 @@ namespace RageLib.GtaVI.Scripting
           if (fallJ == null || fallJ == label) continue;
         }
         if (k > la && k <= last) continue;                          // the jump is inside the block
+        // labels inside the block move with it when only the block jumps to them
+        HashSet<string>? inner = null;
+        for (int q = la + 1; q <= last; q++)
+        {
+          if (lines[q].Length == 0 || lines[q][lines[q].Length - 1] != ':') continue;
+          var im = LabelLine.Match(lines[q]);
+          if (im.Success) (inner ??= new HashSet<string>()).Add(im.Groups[1].Value);
+        }
+        if (inner != null)
+        {
+          var insideRefs = new Dictionary<string, int>();
+          for (int q = la + 1; q <= last; q++)
+            if (lines[q].Contains("goto L_"))
+              foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(lines[q], @"goto (L_[0-9A-F]+);"))
+                if (inner.Contains(m.Groups[1].Value)) insideRefs[m.Groups[1].Value] = insideRefs.TryGetValue(m.Groups[1].Value, out int ir) ? ir + 1 : 1;
+          if (inner.Any(x => (refs.TryGetValue(x, out int all) ? all : 0) != (insideRefs.TryGetValue(x, out int ins) ? ins : 0))) { skip.Add(label); continue; }
+        }
         bool bad = false;
         for (int q = la + 1; q <= last && !bad; q++)
         {
@@ -1815,7 +1838,8 @@ namespace RageLib.GtaVI.Scripting
           // (case lines of a switch inside the block move with it when the block ends in a return: one ending in a
           // jump to a shared join would turn the inner switch's breaks into gotos; a case line at the block's own
           // level would be an arm of an enclosing switch)
-          bad = LeavesRange(lines, la + 1, q) || LabelLine.IsMatch(lines[q]) ||
+          bad = LeavesRange(lines, la + 1, q) ||
+                (inner != null && !lines[last].Trim().StartsWith("return", StringComparison.Ordinal)) ||
                 (IsCaseLine(lines[q]) && (Ind(lines[q]) <= li + 2 || !lines[last].Trim().StartsWith("return", StringComparison.Ordinal)));
         }
         if (bad) continue;
