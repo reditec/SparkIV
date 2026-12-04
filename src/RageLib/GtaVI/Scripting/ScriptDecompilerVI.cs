@@ -1326,7 +1326,7 @@ namespace RageLib.GtaVI.Scripting
       // tmpN = {}; tmpN.m_0 = X.m_0; f(tmpN)  ->  f(X)
       if (!NoReadability && !NoWholeCopies) WholeCopies(lines);
       // obj5 = new T; local38 = obj5; local38->d_C = 1;  ->  obj5->d_C = 1;   (one object, one name)
-      if (!NoReadability && !NoObjAliases) { ObjAliases(lines); StructAliases(lines); }
+      if (!NoReadability && !NoObjAliases) { ObjAliases(lines); StructAliases(lines); MergedAliases(lines); }
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -1418,6 +1418,83 @@ namespace RageLib.GtaVI.Scripting
         if (!ok) continue;
         for (int k = i + 1; k < end; k++)
           if (lines[k].Contains(loc)) lines[k] = locRe.Replace(lines[k], obj);
+        lines.RemoveAt(i);
+        i--;
+        all = string.Join("\n", lines);
+      }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex MergedAlias =
+      new System.Text.RegularExpressions.Regex(@"^(\s*)(s\d+) = (arg\d+|obj\d+|local\d+);$");
+
+    /// <summary>
+    /// "sN = X;" where X does not change in the function after it (an argument never written, objN written once by
+    /// its "new", a local written once before): every read of sN up to the end of the block, or up to the next "sN = "
+    /// at the same level, says X, and the copy goes ("s0 = arg0; if (...) {...} s0->q_230 = obj7;" ->
+    /// "arg0->q_230 = obj7;"). Refused when sN is set again inside that stretch, a label lies in it (another path could
+    /// come in with its own sN) or X's address is taken.
+    /// </summary>
+    private static void MergedAliases(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      string all = string.Join("\n", lines);
+      for (int i = 0; i < lines.Count; i++)
+      {
+        var m = MergedAlias.Match(lines[i]);
+        if (!m.Success) continue;
+        string ind = m.Groups[1].Value, v = m.Groups[2].Value, x = m.Groups[3].Value;
+        if (all.Contains("&" + x) || all.Contains("&" + v)) continue;
+        int xw = Writes(all, x);
+        if (x.StartsWith("arg", StringComparison.Ordinal) ? xw != 0
+            : x.StartsWith("obj", StringComparison.Ordinal) ? xw != 1 || !System.Text.RegularExpressions.Regex.IsMatch(all, @"(?m)^\s*" + x + @" = new ")
+            : xw != 1) continue;
+        if (xw == 1)
+        {
+          int created = -1;
+          for (int q = 0; q < i; q++) if (System.Text.RegularExpressions.Regex.IsMatch(lines[q], @"^\s*" + x + @" = ")) { created = q; break; }
+          if (created < 0) continue;
+        }
+        bool spanned = false;
+        foreach (var l in lines) if (l.Contains("[") && SpansInto(l, x)) { spanned = true; break; }
+        if (spanned) continue;
+        var vRe = new System.Text.RegularExpressions.Regex(@"\b" + v + @"\b");
+        // the stretch: to the end of the block or the next "sN = " at this level
+        int end = i + 1;
+        bool ok = true, any = false;
+        for (; end < lines.Count; end++)
+        {
+          string l = lines[end];
+          if (l.Trim().Length > 0 && Ind(l) < ind.Length) break;
+          if (LabelLine.IsMatch(l)) { ok = false; break; }
+          var dm = MergedDef.Match(l);
+          if (dm.Success && dm.Groups[2].Value == v)
+          {
+            // set again: at this level the stretch ends (reads on its right side still see the old value)
+            if (Ind(l) == ind.Length) { if (vRe.IsMatch(dm.Groups[3].Value)) any = true; break; }
+            ok = false; break;
+          }
+          if (vRe.IsMatch(l))
+          {
+            // any other write to sN (part, increment) ends the attempt
+            if (Writes(l, v) > 0) { ok = false; break; }
+            any = true;
+          }
+        }
+        if (!ok || !any) continue;
+        // reads after the stretch must not see this value: the next mention further down sets sN
+        bool after = false;
+        for (int q = end + (end < lines.Count && MergedDef.IsMatch(lines[end]) && Ind(lines[end]) == ind.Length ? 1 : 0); q < lines.Count; q++)
+        {
+          if (!vRe.IsMatch(lines[q])) continue;
+          var dm = MergedDef.Match(lines[q]);
+          after = !(dm.Success && dm.Groups[2].Value == v && !vRe.IsMatch(dm.Groups[3].Value));
+          break;
+        }
+        if (after && !(end < lines.Count && Ind(lines[end]) == ind.Length && MergedDef.Match(lines[end]) is var em && em.Success && em.Groups[2].Value == v)) continue;
+        for (int q = i + 1; q < end; q++) if (lines[q].Contains(v)) lines[q] = vRe.Replace(lines[q], x);
+        // the right side of the next "sN = ..." at this level read the old value too
+        if (end < lines.Count && MergedDef.Match(lines[end]) is var nm && nm.Success && nm.Groups[2].Value == v && Ind(lines[end]) == ind.Length)
+          lines[end] = nm.Groups[1].Value + v + " = " + vRe.Replace(nm.Groups[3].Value, x) + ";";
         lines.RemoveAt(i);
         i--;
         all = string.Join("\n", lines);

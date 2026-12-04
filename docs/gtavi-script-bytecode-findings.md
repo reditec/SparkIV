@@ -324,7 +324,10 @@ VM model:
     be covered by a multi-slot `localK[n]` (that would read the removed slot). Copies 186,000 → 108,000, 15.31 M
     lines. Struct copies `localA[k] = localB[k];` follow the same rule, where in addition no slot after the first
     of either is named on its own and localA is only used whole (handle copies around `Guid.op_Equality`,
-    `obj3->m_2C = ped31;`): 95,749 → 41,874, 15.25 M lines. `SPARKIV_NO_OBJ_ALIASES=1` turns both off.
+    `obj3->m_2C = ped31;`): 95,749 → 41,874, 15.25 M lines. A merged value `sN = X;` with such an X (argument, new
+    object, local written once) is X in every read up to the end of its block or the next `sN = ` at its level,
+    unless sN is set again inside or a label lies in between (`s0 = arg0; if (...) {...} s0->q_230 = obj7;` →
+    `arg0->q_230 = obj7;`): 191,886 → 160,031, 15.22 M lines. `SPARKIV_NO_OBJ_ALIASES=1` turns all three off.
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it

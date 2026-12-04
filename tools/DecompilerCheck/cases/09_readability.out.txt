@@ -1,12 +1,11 @@
 // constantTests @ 000000
 void constantTests(arg0)
 {
-    s0 = arg0;
     if (0xFFFFFFFF < 0)
     {
         signedCheckStays();
     }
-    use(s0);
+    use(arg0);
     return;
 }
 
