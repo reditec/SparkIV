@@ -1342,6 +1342,8 @@ namespace RageLib.GtaVI.Scripting
       if (!NoReadability && !NoLateFold) { InlineOnce(); FoldStructLiterals(lines); }
       // state setters: switch (x) right after "x = k;"
       if (!NoReadability && !NoConstStores) ConstStoreTests(lines, switches: true);
+      // if (c) { ...; s0 = 0; } else { ...; s0 = 1; }  if (!s0) return 0;  ->  the test's statement in its branch
+      if (!NoReadability && !NoThreadConsts) ThreadConstMerges(lines);
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -3469,6 +3471,115 @@ namespace RageLib.GtaVI.Scripting
         var keep = (v ? then : els ?? new List<string>()).Select(l => l.Trim().Length == 0 ? "" : l.Substring(Math.Min(4, Ind(l)))).ToList();
         lines.RemoveRange(i + 1, end - i - 1);
         lines.InsertRange(i + 1, keep);
+      }
+    }
+
+    private static readonly bool NoThreadConsts = Environment.GetEnvironmentVariable("SPARKIV_NO_THREAD_CONSTS") == "1";
+
+    /// <summary>
+    /// A merged value that is a constant in each branch and tested once right after:
+    ///   if (c) { A; s0 = 0; } else { B; s0 = 1; }  if (!s0) return 0;
+    ///   ->  if (c) { A; return 0; } else { B; }
+    /// The test's statement moves to the branch where the test holds (to both: after the if; to none: it goes). Only a
+    /// one-line test, only when s0 is not read again (the next mention further down sets it), no label in between.
+    /// An emptied else goes; an emptied then turns the condition around.
+    /// </summary>
+    private static void ThreadConstMerges(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      static bool Truth(string k) => k.StartsWith("0x", StringComparison.Ordinal) ? Convert.ToUInt64(k.Substring(2), 16) != 0 : long.Parse(k, CultureInfo.InvariantCulture) != 0;
+      var defK = new System.Text.RegularExpressions.Regex(@"^(s\d+) = (-?\d+|0x[0-9A-F]+);$");
+      for (int i = 0; i < lines.Count; i++)
+      {
+        string head = lines[i].TrimStart();
+        if (!head.StartsWith("if (", StringComparison.Ordinal) || !head.EndsWith(")", StringComparison.Ordinal)) continue;
+        int k = Ind(lines[i]);
+        if (i + 1 >= lines.Count || lines[i + 1].Trim() != "{" || Ind(lines[i + 1]) != k) continue;
+        int c = i + 2;
+        while (c < lines.Count && !(lines[c].Trim() == "}" && Ind(lines[c]) == k)) c++;
+        if (c + 2 >= lines.Count || lines[c + 1].Trim() != "else" || Ind(lines[c + 1]) != k || lines[c + 2].Trim() != "{") continue;
+        int e = c + 3;
+        while (e < lines.Count && !(lines[e].Trim() == "}" && Ind(lines[e]) == k)) e++;
+        if (e + 1 >= lines.Count) continue;
+        var a = defK.Match(lines[c - 1].Trim()); var b = defK.Match(lines[e - 1].Trim());
+        if (!a.Success || !b.Success || a.Groups[1].Value != b.Groups[1].Value || Ind(lines[c - 1]) != k + 4 || Ind(lines[e - 1]) != k + 4) continue;
+        string v = a.Groups[1].Value;
+        string test = lines[e + 1];
+        if (Ind(test) != k) continue;
+        // the test: "if (!s0) stmt;" or a block "if (s0) { X } [else { Y }]"
+        var tm = System.Text.RegularExpressions.Regex.Match(test.Trim(), @"^if \((!?)" + v + @"\)(?: (.+;))?$");
+        if (!tm.Success) continue;
+        List<string> xs, ys = new List<string>();
+        int testEnd;   // index after the whole test
+        if (tm.Groups[2].Success)
+        {
+          string st = tm.Groups[2].Value;
+          if (st.StartsWith("if (", StringComparison.Ordinal)) continue;
+          xs = new List<string> { st };
+          testEnd = e + 2;
+        }
+        else
+        {
+          if (e + 2 >= lines.Count || lines[e + 2].Trim() != "{" || Ind(lines[e + 2]) != k) continue;
+          int xc = e + 3;
+          while (xc < lines.Count && !(lines[xc].Trim() == "}" && Ind(lines[xc]) == k)) xc++;
+          if (xc >= lines.Count) continue;
+          xs = lines.GetRange(e + 3, xc - e - 3).Select(x => x.Length == 0 ? "" : x.Substring(Math.Min(k + 4, Ind(x)))).ToList();
+          testEnd = xc + 1;
+          if (testEnd < lines.Count && Ind(lines[testEnd]) == k && lines[testEnd].Trim() == "else")
+          {
+            if (testEnd + 1 >= lines.Count || lines[testEnd + 1].Trim() != "{") continue;
+            int yc = testEnd + 2;
+            while (yc < lines.Count && !(lines[yc].Trim() == "}" && Ind(lines[yc]) == k)) yc++;
+            if (yc >= lines.Count) continue;
+            ys = lines.GetRange(testEnd + 2, yc - testEnd - 2).Select(x => x.Length == 0 ? "" : x.Substring(Math.Min(k + 4, Ind(x)))).ToList();
+            testEnd = yc + 1;
+          }
+          else if (testEnd < lines.Count && Ind(lines[testEnd]) == k && IsElse(lines[testEnd])) continue;   // else if: leave it
+          // a label inside the moved code could be jumped to from elsewhere; keep it simple
+          if (xs.Concat(ys).Any(x => LabelLine.IsMatch(x))) continue;
+        }
+        if (xs.Concat(ys).Any(x => System.Text.RegularExpressions.Regex.IsMatch(x, @"\b" + v + @"\b"))) continue;
+        // s0 read nowhere else: inside the branches (other than these sets) and further down until it is set again
+        var vRe = new System.Text.RegularExpressions.Regex(@"\b" + v + @"\b");
+        bool readElse = false;
+        for (int q = i + 2; q < e && !readElse; q++) if (q != c - 1 && q != e - 1 && vRe.IsMatch(lines[q])) readElse = true;
+        if (readElse) continue;
+        bool dead = true;
+        for (int q = testEnd; q < lines.Count; q++)
+        {
+          if (!vRe.IsMatch(lines[q])) continue;
+          var dm = MergedDef.Match(lines[q]);
+          dead = dm.Success && dm.Groups[2].Value == v && !vRe.IsMatch(dm.Groups[3].Value);
+          break;
+        }
+        if (!dead) continue;
+        bool neg = tm.Groups[1].Value == "!";
+        bool t1 = Truth(a.Groups[2].Value) != neg, t2 = Truth(b.Groups[2].Value) != neg;
+        string pad = new string(' ', k), pad4 = new string(' ', k + 4);
+        var thenB = lines.GetRange(i + 2, c - 1 - (i + 2));      // without the final set
+        var elseB = lines.GetRange(c + 3, e - 1 - (c + 3));
+        // each branch gets the part of the test that runs there (X where it holds, Y where it does not)
+        if (t1 != t2)
+        {
+          thenB.AddRange((t1 ? xs : ys).Select(x => x.Length == 0 ? "" : pad4 + x));
+          elseB.AddRange((t2 ? xs : ys).Select(x => x.Length == 0 ? "" : pad4 + x));
+        }
+        var outL = new List<string>();
+        string cond = head.Substring(4, head.Length - 5);
+        bool thenEmpty = thenB.All(x => x.Trim().Length == 0), elseEmpty = elseB.All(x => x.Trim().Length == 0);
+        if (!thenEmpty) { outL.Add(lines[i]); outL.Add(pad + "{"); outL.AddRange(thenB); outL.Add(pad + "}"); }
+        if (!elseEmpty)
+        {
+          if (thenEmpty) { outL.Add(pad + "if (" + NegCond(cond) + ")"); outL.Add(pad + "{"); outL.AddRange(elseB); outL.Add(pad + "}"); }
+          else { outL.Add(pad + "else"); outL.Add(pad + "{"); outL.AddRange(elseB); outL.Add(pad + "}"); }
+        }
+        // both branches empty: the condition may still have effects (a call): keep it as a statement-free if
+        if (thenEmpty && elseEmpty) { outL.Add(lines[i]); outL.Add(pad + "{"); outL.Add(pad + "}"); }
+        // the same outcome in both branches: that part runs after the if
+        if (t1 == t2) outL.AddRange((t1 ? xs : ys).Select(x => x.Length == 0 ? "" : pad + x));
+        lines.RemoveRange(i, testEnd - i);
+        lines.InsertRange(i, outL);
       }
     }
 

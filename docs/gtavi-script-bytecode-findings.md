@@ -344,6 +344,15 @@ VM model:
     it off. Statements right after a jump now also go when their run ends at the next arm of a switch or at a label
     of the block, not only at the block's end (lines after a jump 448 → 58, gotos 66,139).
 
+24. **Constant merges tested right away (2026-12-04).** `if (c) { A; s0 = 1; } else { s0 = 0; } if (!s0) return;`
+    (the inlined TryGet / timer helpers) now reads `if (c) { A; } else { return; }`: the test after the if/else
+    (one line, or a block with an optional else) moves into the branch where it holds, each branch gets the part
+    that runs there, the same outcome in both goes after the if, an emptied else goes and an emptied then turns the
+    condition around. Only when s0 is read nowhere else (not in the branches, not further down before it is set
+    again) and no label lies in the moved code. 9,228 such merges → 2,402, 14.95 M lines; no call is added or lost.
+    `x ? x : 0` and `a == b ? 1 : 0` as whole operands are also printed as `x` and `a == b`.
+    `SPARKIV_NO_THREAD_CONSTS=1` turns the merge step off.
+
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
     then structures. This is the generic sort helper every script carries (`while (left < right) { while
