@@ -2,6 +2,40 @@
 
 Versions follow [Semantic Versioning](docs/versioning.md); 1.0 will be the first version that fully supports GTA IV (PC). SparkIV shows this file in Settings → About, and after an update the part of the new version.
 
+## v0.9.0-alpha.10 – 2026-12-04
+
+> **Grand Theft Auto VI support is highly experimental. None of its features are finished.** Expect files that don't open, wrong names, wrong or missing textures, models and sounds, and decompiled scripts that aren't right. GTA VI archives (Xbox Series and PlayStation 5) are read-only: edit mode is not available for them.
+
+### GTA VI: scripts
+
+- The decompiler is more often right. Fixed: a value read before an assignment and used after it was printed with the new value (`arr[i++] = arr[j++]` in list helpers, ring buffers, sort loops; 361 scripts); arms of an outer `switch` printed inside an inner one; the `break` of a hash comparison running into the next case; 2,416 lines with misplaced brackets (`p->q_110)->m07(x != 0`); case values containing `&&` or a `:`.
+- The pseudo-code is shorter and closer to what was written: `do … while` loops, `continue` inside a `switch`, early returns, declared types for locals and parameters (`float`, `bool` …), functions that only other code calls, struct copies, temporaries and repeated tests folded into the code that uses them, and calls whose result nobody reads shown as plain calls. Over the 745 story scripts there are at least 15 % fewer gotos than in alpha.9, and 98 % of all functions have none.
+- A decompiled script's header shows its name code, program version and the size of its statics.
+- Natives checked in the running game: the clock, date, wanted level, entity position, heading, forward vector and LOD distance natives are confirmed, `SET_ENTITY_COORDS` among them (it takes effect at the game's next update). `0xA3D9B69F43D36D80` is `GET_HASH_OF_THIS_SCRIPT_NAME`. 262 native names ship, 32 of them confirmed.
+
+### GTA VI: audio
+
+- Music plays while it is decoded: the hour-long end credits start at once. Loops are seamless and tracks have their exact length (the encoder's run-in is dropped).
+- Surround: music channels that belong together (`_FRONT_L`, `_REAR_R`, `_LOW_END` …) play as one track, each channel on its own speaker or mixed down to stereo (switchable while it plays); the WAV export keeps the channel layout.
+- "Export all as WAV" in the audio viewer writes every track of a bank; "Export as WAV" in the file list converts the selected banks or folders, nested archives included. Music that loops gets a loop marker (`smpl` chunk) that samplers and audio tools understand.
+- Fixed: stereo Opus tracks (the score music and others) showed twice their length.
+
+### GTA VI: file names
+
+- About 180 more audio bank names (phone ringtones, mission complete stingers, loading screen music, the respawn music, props, vehicle clatter, ambience …) and 3,460 more track names (8,505 in total).
+- 112 more file names: 34 story scripts, 26 script layouts, 41 waypoint recordings and 11 animation scenes. The waypoint and scene names are confirmed by a second hash: the scripts pass the name's joaat hash. 393 script names are now verified by the name code in their header.
+- Shader databases show as `.fxdb`, the game's own name, instead of `.sgd5`.
+
+### GTA VI: tested before this release
+
+- Both builds again: every archive (2,550 on the Xbox, 2,556 on the PS5) and every texture, model, audio bank, audio metadata file and text database opened, and the start of every one of the 1.6 million audio streams decoded; the 745 story scripts decompiled with the regression checks.
+- Known gaps: as in alpha.9, 1,387 of the Xbox's pool textures need parts of the BCPack codec that SparkIV doesn't decode yet (all open on the PS5). 341 short Opus streams (police dispatch lines, the same in both builds and in alpha.9) don't decode.
+
+### All games
+
+- An error nothing caught no longer closes SparkIV: it shows in the message bar and goes to `%LOCALAPPDATA%\SparkIV\errors.log`. A failed "Export original" (no access, disk full) is a message in the viewer.
+- A texture pool (`.ttpf`) copied out of the game folder opens without choosing a game. Thanks to lespretendgam1ng-dev for this (#163).
+
 ## v0.9.0-alpha.9 – 2026-11-30
 
 > **Grand Theft Auto VI support is highly experimental. None of its features are finished.** Expect files that don't open, wrong names, wrong or missing textures, models and sounds, and decompiled scripts that aren't right. GTA VI archives (Xbox Series and PlayStation 5) are read-only: edit mode is not available for them.
