@@ -1346,6 +1346,10 @@ namespace RageLib.GtaVI.Scripting
       if (!NoReadability && !NoThreadConsts) ThreadConstMerges(lines);
       // if (c) { A } else { B; return; }  ->  if (!c) { B; return; } A
       if (!NoReadability && !NoEarlyExits) EarlyExits(lines);
+      // "x = {};" twice in a row (one temporary zeroed for each "new T()" argument of a call): once is enough
+      if (!NoReadability)
+        for (int i = lines.Count - 2; i >= 0; i--)
+          if (lines[i] == lines[i + 1] && RepeatedZero.IsMatch(lines[i])) lines.RemoveAt(i + 1);
       // the "return;" a void function ends with says nothing (kept after a label, which needs a statement)
       if (!NoReadability)
       {
@@ -3478,6 +3482,8 @@ namespace RageLib.GtaVI.Scripting
 
     private static readonly bool NoThreadConsts = Environment.GetEnvironmentVariable("SPARKIV_NO_THREAD_CONSTS") == "1";
     private static readonly bool NoEarlyExits = Environment.GetEnvironmentVariable("SPARKIV_NO_EARLY_EXITS") == "1";
+    private static readonly System.Text.RegularExpressions.Regex RepeatedZero =
+      new System.Text.RegularExpressions.Regex(@"^\s*(local|tmp|s)\d+ = \{\};$");
 
     /// <summary>
     /// if (c) { A } else { B; return; }  ->  if (!c) { B; return; }  A
