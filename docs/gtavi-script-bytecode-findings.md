@@ -273,6 +273,39 @@ VM model:
     return size came from such a tail are now `void` (e.g. `scriptbase.func_7826`). The main script has 3,066
     functions, the count OpenVI-CE shows as well. `SPARKIV_NO_ENTERLESS_FUNCTIONS=1` turns it off.
 
+14. Types of locals and arguments (2026-12-03). Typed opcodes give the type of their operands: arithmetic, comparisons
+    and compare-jumps exist per type (int, uint, int64, uint64, float, double), float constants are PUSH_F32 / PUSH_F1,
+    and a comparison result is a bool. Every plain local or argument collects that evidence (as an operand, or as the
+    target of a store); when it agrees, the local is declared at the top of the function (`float local16;`,
+    `int local1, local3;`, also under a name a text pass gave it, e.g. `float entitySpeed39`) and the argument gets
+    its type in the signature. int/uint merge to int; int64 is not declared, because object references and handles
+    are compared with 0 as 64-bit values too. Main script: 490 declaration lines (float 163, int 318, bool 9), 44
+    signatures with typed arguments; story scripts unchanged otherwise (gotos, labels, stack slots, checks).
+    `SPARKIV_NO_TYPES=1` turns it off.
+
+15. **Values kept across a store (2026-12-04, a correctness fix).** A value left on the stack (by DUP, or pushed
+    before) was printed as its expression even after a store had changed a variable in it. `PUSH_LOCAL_2; INC; DUP;
+    STORE_LOCAL_2; ARRAY_LOAD` printed `local2 = local2 + 1; … arg0[local2 + 1]` (one element too far, in the generic
+    sort helper of every script); a field-of-view check computed `dot(forward, forward)` because `normalize3(local2)`
+    was read after `local2` had been overwritten; enumerators read `arr[index]` after `index++`. Now, before any store
+    to a local, argument, field, static, global or pointer target, the copy of the stored value on the stack becomes
+    the target and every other stack value that mentions the target is saved in a temporary first. 361 of 745 story
+    scripts change (+11,840 / −10,283 lines); gotos 78,254, checks clean. The same holds for in-place increments
+    (`local0++;` as a statement: `arr[local0++] = arr[local1++]` in List.RemoveAll was printed with the new indices)
+    and for calls written as statements that get the address of a variable or field (`f(&local5);` may write it);
+    inside one expression the left-to-right order of the language already keeps the old value, so pushed calls are
+    left alone. Array element stores, typed pointer stores and `memset(&x, 0, n)` (printed `x = {};`) follow the same
+    rule: the ring buffer push in many scripts read the evicted element (`t0 = buf[head]`) after overwriting it. A
+    struct local zeroed again with nothing written in between (the compiler reuses one local for every `new T()`
+    argument of a call) keeps its stack copies, since they hold the same zero value. `SPARKIV_NO_STORE_FIX=1` turns
+    it off.
+
+16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
+    `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
+    then structures. This is the generic sort helper every script carries (`while (left < right) { while
+    (cmp(keys[++left], pivot) < 0); … }`). Story scripts: gotos 78,254 → 68,748, labels 32,324 → 25,197, 98.1 % of the
+    functions without goto; same called functions with the value passes off. `SPARKIV_NO_DO_AT_LABEL=1` turns it off.
+
 17. **Nested switch arms (2026-12-04, a correctness fix).** The pass that turns a compare tree into `switch (x)`
     moves the labeled block of each case into its arm. That block ended only at the next label or closing brace, so
     inside an arm of an outer switch it took the following outer arms along: `case 1:` of `switch (state - 1)` was
@@ -361,39 +394,6 @@ VM model:
     argument of a call) is printed once: 14.90 M lines. A call whose result nobody reads (`local78 =
     GET_ENTITY_COORDS(...)` with local78 named nowhere else) is printed as the call alone; an array element store
     (`local0[0] = f()`) is left alone, and an unread constant printed like a call (`joaat("tv_normal")`) goes.
-
-16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
-    `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
-    then structures. This is the generic sort helper every script carries (`while (left < right) { while
-    (cmp(keys[++left], pivot) < 0); … }`). Story scripts: gotos 78,254 → 68,748, labels 32,324 → 25,197, 98.1 % of the
-    functions without goto; same called functions with the value passes off. `SPARKIV_NO_DO_AT_LABEL=1` turns it off.
-
-15. **Values kept across a store (2026-12-04, a correctness fix).** A value left on the stack (by DUP, or pushed
-    before) was printed as its expression even after a store had changed a variable in it. `PUSH_LOCAL_2; INC; DUP;
-    STORE_LOCAL_2; ARRAY_LOAD` printed `local2 = local2 + 1; … arg0[local2 + 1]` (one element too far, in the generic
-    sort helper of every script); a field-of-view check computed `dot(forward, forward)` because `normalize3(local2)`
-    was read after `local2` had been overwritten; enumerators read `arr[index]` after `index++`. Now, before any store
-    to a local, argument, field, static, global or pointer target, the copy of the stored value on the stack becomes
-    the target and every other stack value that mentions the target is saved in a temporary first. 361 of 745 story
-    scripts change (+11,840 / −10,283 lines); gotos 78,254, checks clean. The same holds for in-place increments
-    (`local0++;` as a statement: `arr[local0++] = arr[local1++]` in List.RemoveAll was printed with the new indices)
-    and for calls written as statements that get the address of a variable or field (`f(&local5);` may write it);
-    inside one expression the left-to-right order of the language already keeps the old value, so pushed calls are
-    left alone. Array element stores, typed pointer stores and `memset(&x, 0, n)` (printed `x = {};`) follow the same
-    rule: the ring buffer push in many scripts read the evicted element (`t0 = buf[head]`) after overwriting it. A
-    struct local zeroed again with nothing written in between (the compiler reuses one local for every `new T()`
-    argument of a call) keeps its stack copies, since they hold the same zero value. `SPARKIV_NO_STORE_FIX=1` turns
-    it off.
-
-14. Types of locals and arguments (2026-12-03). Typed opcodes give the type of their operands: arithmetic, comparisons
-    and compare-jumps exist per type (int, uint, int64, uint64, float, double), float constants are PUSH_F32 / PUSH_F1,
-    and a comparison result is a bool. Every plain local or argument collects that evidence (as an operand, or as the
-    target of a store); when it agrees, the local is declared at the top of the function (`float local16;`,
-    `int local1, local3;`, also under a name a text pass gave it, e.g. `float entitySpeed39`) and the argument gets
-    its type in the signature. int/uint merge to int; int64 is not declared, because object references and handles
-    are compared with 0 as 64-bit values too. Main script: 490 declaration lines (float 163, int 318, bool 9), 44
-    signatures with typed arguments; story scripts unchanged otherwise (gotos, labels, stack slots, checks).
-    `SPARKIV_NO_TYPES=1` turns it off.
 
    **Fixed 2026-12-03:** in 9 functions a case of a switch that could not be structured jumps to the head of the
    loop around it (`case 0: case 9: goto L_04BC33;` in 00250 func_2194). Building the loop removed that label but
