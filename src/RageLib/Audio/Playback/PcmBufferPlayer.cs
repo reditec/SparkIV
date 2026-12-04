@@ -69,6 +69,7 @@ namespace RageLib.Audio.Playback
       _format = new WaveFormat(_rate, 16, _channels);
       _samples = new short[FramesPerBuffer * _channels];
       _startFrame = 0;
+      _loopStart = 0;
       // ~8 ms end fade-out, so a track that ends on a loud sample (a music loop point)
       // does not click when playback stops. Never longer than half the track.
       _fadeFrames = (int)Math.Clamp(_rate / 125, 1, Math.Max(1, _totalFrames / 2));
@@ -80,6 +81,18 @@ namespace RageLib.Audio.Playback
     {
       get { return _looped; }
       set { _looped = value; }
+    }
+
+    private long _loopStart;
+
+    /// <summary>
+    /// The frame a looped track repeats from (0 = the whole track; a sound with an intro repeats only the part after
+    /// it). Set after <see cref="Load(IPcmStream, int)"/>, which resets it to 0.
+    /// </summary>
+    public long LoopStart
+    {
+      get { return _loopStart; }
+      set { _loopStart = value > 0 && value < _totalFrames - 1 ? value : 0; }
     }
 
     /// <summary>Output volume from 0 to 1.</summary>
@@ -102,7 +115,11 @@ namespace RageLib.Audio.Playback
       {
         if (_totalFrames == 0) return 0;
         long position = RawPositionFrames;
-        return _looped ? position % _totalFrames : Math.Min(position, _totalFrames);
+        if (!_looped) return Math.Min(position, _totalFrames);
+        // Past the end the track went on at the loop start: every repeat is the part from there to the end.
+        if (position < _totalFrames) return position;
+        long loop = _loopStart < _totalFrames ? _loopStart : 0;
+        return loop + (position - _totalFrames) % (_totalFrames - loop);
       }
     }
 
@@ -118,7 +135,7 @@ namespace RageLib.Audio.Playback
       long total = _totalFrames;
       var samples = _samples.AsSpan(0, frames * _channels);
 
-      // Read from the source; at its end start again from the beginning when looping, else silence.
+      // Read from the source; at its end go on from the loop start when looping, else silence.
       int got = 0;
       while (got < frames)
       {
@@ -130,10 +147,11 @@ namespace RageLib.Audio.Playback
           _fillFrame += n;
           continue;
         }
-        if (_looped && total > 0 && _fillFrame > 0)
+        long loop = _loopStart;
+        if (_looped && total > 0 && _fillFrame > loop)
         {
-          _source.Seek(0);
-          _fillFrame = 0;
+          _source.Seek(loop);
+          _fillFrame = loop;
           continue;
         }
         samples.Slice(got * _channels).Clear();

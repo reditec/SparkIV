@@ -68,7 +68,7 @@ namespace RageLib.GtaVI.Audio
     private const int MaxFrameSamples = 5760; // 120 ms at 48 kHz, the largest Opus frame
 
     // Opus carries encoder delay ("pre-skip") at the very start of the decoded signal, and
-    // pads the final frame. Dropping ~2.5 ms of pre-skip and any trailing digital-silence pad
+    // pads the final frame. Dropping ~2.5 ms of pre-skip and cutting to the header's sample count
     // leaves the real content (the AWC stores no explicit pre-skip, so a safe fixed value is used).
     private const int OpusPreSkip = 120;        // 2.5 ms at 48 kHz
     private const int SilenceThreshold = 6;     // |sample| at or below this is treated as padding silence
@@ -104,7 +104,7 @@ namespace RageLib.GtaVI.Audio
         AwcCodec.Mp3 => DecodeMp3(stream, spans, data, channels, maxSeconds),
         AwcCodec.Xma2 => DecodeXma2(stream, spans, data, channels, maxSeconds),
         AwcCodec.Opus when stream.IsStreamed => TrimStreamedOpus(DecodeOpus(spans, data, channels, maxSeconds), stream.Samples),
-        AwcCodec.Opus => TrimOpus(DecodeOpus(spans, data, channels, maxSeconds)),
+        AwcCodec.Opus => TrimOpus(DecodeOpus(spans, data, channels, maxSeconds), stream.Samples),
         AwcCodec.Vorbis when stream.VorbisHeaders != null => DecodeVorbis(stream, spans, data, channels, maxSeconds),
         _ => throw new NotSupportedException($"Codec {stream.CodecName} cannot be decoded; export the raw data instead."),
       };
@@ -122,7 +122,7 @@ namespace RageLib.GtaVI.Audio
     {
       int ch = audio.Channels;
       long frames = audio.FrameCount;
-      if (ch <= 0 || frames <= StreamedOpusRunIn) return TrimOpus(audio);
+      if (ch <= 0 || frames <= StreamedOpusRunIn) return TrimOpus(audio, 0);
       long len = frames - StreamedOpusRunIn;
       if (samples > 0) len = Math.Min(len, samples);   // the encoder pads the last frame
       var trimmed = new short[len * ch];
@@ -290,10 +290,13 @@ namespace RageLib.GtaVI.Audio
       }
     }
 
-    // Drops the leading Opus pre-skip and the trailing digital-silence padding so the buffer is
-    // the real content and never ends on stray pad samples. Loud, abrupt content ends (music loop
-    // points) are not silence and are left intact here - the player fades those out on playback.
-    private static AwcDecodedAudio TrimOpus(AwcDecodedAudio audio)
+    // Drops the leading Opus pre-skip and cuts the end to the header's sample count. The packets hold the
+    // header's length plus the encoder's padding of the last frame: 961 to 2,880 samples more, on every one of the
+    // 1,833,438 independent Opus streams of the Xbox and of the PS5 build (none shorter than its header). A sound may end on a long stretch of stored silence (Core.Score intros: 86 s stored, music up to
+    // 66 s, zeros from 69 s): that silence is part of the sound and its length, so it is kept. Only without a
+    // sample count does the end fall back to cutting trailing digital silence. Loud, abrupt content ends (music
+    // loop points) are left intact here - the player fades those out on playback.
+    private static AwcDecodedAudio TrimOpus(AwcDecodedAudio audio, long samples)
     {
       int ch = audio.Channels;
       long frames = audio.FrameCount;
@@ -301,8 +304,9 @@ namespace RageLib.GtaVI.Audio
 
       long start = Math.Min(OpusPreSkip, frames);
       long endExclusive = frames;
-      // Walk back over trailing frames that are silence (the encoder's final-frame padding).
-      while (endExclusive > start)
+      if (samples > 0) endExclusive = Math.Min(frames, start + samples);
+      // Without a sample count, walk back over trailing frames that are silence (the encoder's final-frame padding).
+      else while (endExclusive > start)
       {
         bool silent = true;
         for (int c = 0; c < ch; c++)

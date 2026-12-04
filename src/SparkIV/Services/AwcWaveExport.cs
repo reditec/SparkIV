@@ -115,21 +115,28 @@ namespace SparkIV.WinUI.Services
         var audio = AwcDecoder.Decode(stream, data);
         pcm = new MemoryPcmStream(audio.Pcm, audio.Channels, audio.SampleRate);
       }
-      WriteWav(output, pcm, AwcDecoder.IsSeamlessLoop(stream, data));
+      WriteWav(output, pcm, LoopStartOf(stream, data));
     }
 
     /// <summary>
-    /// 16-bit PCM WAV of a stream, written a piece at a time. <paramref name="loop"/> adds a sampler chunk ("smpl")
-    /// that marks the whole track as a loop: programs that read it (samplers, audio middleware, some editors) then
-    /// repeat the track without a gap, as the game does. The audio itself is the same either way; simple players
-    /// ignore the chunk and start every repeat from silence, which clicks on music that ends mid-wave.
+    /// Where a track loops from, in frames: the loop start of its format chunk (a sound effect, a Core.Score piece),
+    /// 0 for streamed music whose run-in repeats its end (<see cref="AwcDecoder.IsSeamlessLoop"/>), -1 if it does not loop.
     /// </summary>
-    public static void WriteWav(Stream stream, IPcmStream pcm, bool loop = false, int channelMask = 0)
+    public static long LoopStartOf(AwcStream stream, byte[] data) =>
+      stream.Loops ? stream.LoopStart : AwcDecoder.IsSeamlessLoop(stream, data) ? 0 : -1;
+
+    /// <summary>
+    /// 16-bit PCM WAV of a stream, written a piece at a time. <paramref name="loopStart"/> &gt;= 0 adds a sampler chunk
+    /// ("smpl") with a loop from that frame to the end: programs that read it (samplers, audio middleware, some
+    /// editors) then repeat it without a gap, as the game does. The audio itself is the same either way; simple
+    /// players ignore the chunk and start every repeat from silence, which clicks on music that ends mid-wave.
+    /// </summary>
+    public static void WriteWav(Stream stream, IPcmStream pcm, long loopStart = -1, int channelMask = 0)
     {
       int channels = pcm.Channels;
       long dataBytes = pcm.Frames * channels * 2;
       const int SmplSize = 36 + 24;        // sampler header + one loop
-      loop = loop && pcm.Frames > 1 && pcm.Frames <= uint.MaxValue;
+      bool loop = loopStart >= 0 && loopStart < pcm.Frames - 1 && pcm.Frames <= uint.MaxValue;
       // More than two channels: WAVE_FORMAT_EXTENSIBLE, so players know which speaker each channel is for.
       bool extensible = channels > 2 && channelMask != 0;
       int extra = (loop ? 8 + SmplSize : 0) + (extensible ? 24 : 0);
@@ -172,7 +179,7 @@ namespace SparkIV.WinUI.Services
         w.Write(0);                        // sampler data
         w.Write(0);                        // cue point id
         w.Write(0);                        // type: forward
-        w.Write(0);                        // start (first frame)
+        w.Write((uint)loopStart);          // start (first frame of the loop)
         w.Write((uint)(pcm.Frames - 1));   // end (last frame, inclusive)
         w.Write(0);                        // fraction
         w.Write(0);                        // play count: endless

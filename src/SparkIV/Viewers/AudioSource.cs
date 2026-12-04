@@ -336,11 +336,20 @@ namespace SparkIV.WinUI.Viewers
           continue;
         }
         var track = new AwcTrack(s);
-        var row = new AudioTrackRow(track, track.LayoutName + "  ·  " + s.CodecName, AudioRowKind.Mono);
+        var row = new AudioTrackRow(track, track.LayoutName + "  ·  " + s.CodecName + LoopText(s), AudioRowKind.Mono);
         (s.IsStreamed ? music : sounds).Add(row);
       }
       groups.AddRange(new[] { music, sounds }.Where(g => g.Count > 0));
       return groups;
+    }
+
+    /// <summary>The loop of a sound from its format chunk, for its row: "loops", or "loops from 0:01.791".</summary>
+    private static string LoopText(AwcStream s)
+    {
+      if (!s.Loops) return "";
+      if (s.LoopStart == 0) return "  ·  loops";
+      var at = TimeSpan.FromSeconds((double)s.LoopStart / Math.Max(1, s.EffectiveSampleRate));
+      return "  ·  loops from " + at.ToString(at.TotalHours >= 1 ? @"h\:mm\:ss\.fff" : @"m\:ss\.fff");
     }
 
     /// <summary>One channel as PCM: music decoded while it plays, other sounds decoded whole (and kept).</summary>
@@ -411,6 +420,8 @@ namespace SparkIV.WinUI.Viewers
       }
       _player.Stop();
       _player.Load(audio.Pcm, audio.Channels, audio.SampleRate);
+      // With Loop on, a sound that loops from a later point (an intro, then the looped part) repeats from there.
+      _player.LoopStart = stream.Loops ? stream.LoopStart : 0;
       Track = track;
     }
 
@@ -459,7 +470,7 @@ namespace SparkIV.WinUI.Viewers
       {
         // All channels in one WAV, each with its speaker (WAVE_FORMAT_EXTENSIBLE).
         Services.AwcWaveExport.WriteWav(output, OpenSurround(surround, downmix: false),
-                                        AwcDecoder.IsSeamlessLoop(surround.Channels[0], _data), surround.ChannelMask);
+                                        AwcDecoder.IsSeamlessLoop(surround.Channels[0], _data) ? 0 : -1, surround.ChannelMask);
         return;
       }
       var stream = ((AwcTrack)track).Stream;
@@ -477,7 +488,7 @@ namespace SparkIV.WinUI.Viewers
         }
         pcm = new MemoryPcmStream(audio.Pcm, audio.Channels, audio.SampleRate);
       }
-      Services.AwcWaveExport.WriteWav(output, pcm, AwcDecoder.IsSeamlessLoop(stream, _data));
+      Services.AwcWaveExport.WriteWav(output, pcm, Services.AwcWaveExport.LoopStartOf(stream, _data));
     }
 
     /// <summary>Every track of the bank as a WAV file in <paramref name="folder"/>.</summary>

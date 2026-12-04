@@ -94,6 +94,14 @@ namespace RageLib.GtaVI.Audio
     public AwcCodec Codec { get; init; }
     public int SampleRate { get; init; }
     public long Samples { get; init; }
+
+    /// <summary>The sample (per channel) a looping sound repeats from: 0 = it loops whole, -1 = it does not loop or
+    /// the stream has no format chunk of its own (streamed music: see <see cref="AwcDecoder.IsSeamlessLoop"/>).</summary>
+    public long LoopStart { get; init; } = -1;
+
+    /// <summary>Whether the sound has a loop in its format chunk.</summary>
+    public bool Loops => LoopStart >= 0;
+
     public int Channels { get; init; }
 
     /// <summary>Byte offset of the stream's raw audio data inside the AWC (-1 if none).</summary>
@@ -302,6 +310,7 @@ namespace RageLib.GtaVI.Audio
             Codec = codec,
             SampleRate = rate,
             Samples = samples,
+            LoopStart = ReadLoopStart(data, fc, samples),
             Channels = channels == 0 ? 1 : channels,
             DataOffset = dataChunk?.Offset ?? -1,
             DataSize = dataChunk?.Size ?? 0,
@@ -405,6 +414,20 @@ namespace RageLib.GtaVI.Audio
         channels = 1;
       }
       return (samples, rate, codec, channels);
+    }
+
+    // The loop start, an i32 at byte 4 of the format chunk (as GTA V's LoopPoint): -1 = the sound does not loop, 0 = it
+    // loops whole, n = it plays from the start once and then repeats from sample n (per channel, like the sample count
+    // at byte 12; bytes 22 and 24 repeat the low 16 bits of the loop start and of the last sample). On all 1.6 million
+    // streams of audio.rpf the value is -1, 0 or inside the sound; starts after 0 are almost all Core.Score pieces
+    // (an intro, then the looped part) and Core.Resident. Checked on the signal: the end of 0x07733B45 (Money for
+    // Nothing) continues at its loop start 85,970 (found blind at 1.790 s), the end of 0x12E588C5 matches the samples
+    // before its loop start exactly (no pre-skip offset). -1 also for a value outside the sound.
+    private static long ReadLoopStart(byte[] data, AwcChunk c, long samples)
+    {
+      if (c.Offset < 0 || c.Size < 8 || c.Offset + 8 > data.Length) return -1;
+      int loop = BinaryPrimitives.ReadInt32LittleEndian(data.AsSpan(c.Offset + 4));
+      return loop >= 0 && loop < samples ? loop : -1;
     }
 
     // RDR2's Vorbis format chunk: 32 bytes as above (codec 8 at byte 28), then the three Vorbis header
