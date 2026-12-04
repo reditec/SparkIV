@@ -75,6 +75,20 @@ static class Program
             foreach (var kv in operands.OrderByDescending(k => k.Value).Take(20)) Console.WriteLine($"{kv.Value,8:N0}  {kv.Key}");
             return 0;
         }
+        if (args.Length >= 5 && args[0] == "dis")
+        {
+            // dis <file.zscript> <exe> <from hex> <to hex>: the instructions in that range (switch targets listed)
+            var codec = ScriptCodecVI.FromExecutable(args[2]);
+            var p = Open(args[1]);
+            if (p == null) { Console.WriteLine("cannot open"); return 1; }
+            int from = Convert.ToInt32(args[3], 16), to = Convert.ToInt32(args[4], 16);
+            foreach (var ins in ScriptDisassemblerVI.Decode(p, codec, out _))
+            {
+                if (ins.Offset < from || ins.Offset > to) continue;
+                Console.WriteLine($"{ins.Offset:X6} {ins.Opcode,4} {OpcodesVI.Spec[ins.Opcode].Name,-20} {Convert.ToHexString(ins.Operands)}");
+            }
+            return 0;
+        }
         if (args.Length >= 3 && args[0] == "underflows")
         {
             // where the "?" (slots taken from an empty stack) come from: instruction and the inferred effect before it

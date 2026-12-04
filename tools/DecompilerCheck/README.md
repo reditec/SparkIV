@@ -36,11 +36,12 @@ the libraries they import from the same folder, and reports:
 
 The exit code is 1 when a check finds a problem. `--dump` writes the decompiled scripts.
 
-State on 2026-12-04 (745 Xbox story scripts): 16.05 M lines (with type declarations), 571,381 functions (98.1 % without goto),
-68,748 gotos, 25,197 labels, 1,482 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
+State on 2026-12-04 (745 Xbox story scripts): 16.05 M lines (with type declarations), 571,381 functions (98.2 % without goto),
+67,501 gotos, 24,005 labels, 1,482 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
 414 lines after a jump left).
 
 ```
+DecompilerCheck dis <file> <exe> <from> <to>  the instructions between two hex offsets of one script
 DecompilerCheck underflows <folder> <exe>     where the "?" come from (instruction, inferred effect before it)
 DecompilerCheck opcode <folder> <exe> <n>     operands of an opcode and what follows it
 ```

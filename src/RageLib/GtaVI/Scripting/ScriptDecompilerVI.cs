@@ -1518,7 +1518,9 @@ namespace RageLib.GtaVI.Scripting
           int prev = at - 1; while (prev >= 0 && lines[prev].Trim().Length == 0) prev--;
           if (prev < 0 || !IsTerminator(lines[prev].Trim()) || Ind(lines[prev]) != li + 2) return null;   // fall-through into it
           int e = at + 1;
-          while (e < lines.Count && !(LabelLine.IsMatch(lines[e]) && Ind(lines[e]) <= li) && !(lines[e].Trim() == "}" && Ind(lines[e]) <= li)) e++;
+          // (a case label of an enclosing switch ends it too: the next arm is not part of this block)
+          while (e < lines.Count && !(LabelLine.IsMatch(lines[e]) && Ind(lines[e]) <= li) && !(lines[e].Trim() == "}" && Ind(lines[e]) <= li) &&
+                 !(IsCaseLine(lines[e]) && Ind(lines[e]) <= li)) e++;
           int last = e - 1; while (last > at && lines[last].Trim().Length == 0) last--;
           if (last <= at || !IsTerminator(lines[last].Trim()) || Ind(lines[last]) != li + 2) return null;
           // a break in the block (of a loop around the switch) would bind to the switch once moved
@@ -1596,6 +1598,13 @@ namespace RageLib.GtaVI.Scripting
 
     /// <summary>The text passes on one function's text (tests).</summary>
     internal static string RunTextPasses(string text) => InlineTemps(text.Replace("\r\n", "\n"));
+
+    /// <summary>A "case K:" / "default:" line (also the one-line form "case K: goto L;").</summary>
+    private static bool IsCaseLine(string l)
+    {
+      string t = l.TrimStart();
+      return t.StartsWith("case ", StringComparison.Ordinal) || t.StartsWith("default:", StringComparison.Ordinal);
+    }
 
     private static readonly System.Text.RegularExpressions.Regex GotoLine =
       new System.Text.RegularExpressions.Regex(@"^(\s*)(if \((.*)\) )?goto (L_[0-9A-F]+);$");
@@ -1803,8 +1812,11 @@ namespace RageLib.GtaVI.Scripting
           string t = lines[q].Trim();
           // a break / continue (also "if (c) break;") not bound inside the block would bind to another loop at the
           // jump's place
+          // (case lines of a switch inside the block move with it when the block ends in a return: one ending in a
+          // jump to a shared join would turn the inner switch's breaks into gotos; a case line at the block's own
+          // level would be an arm of an enclosing switch)
           bad = LeavesRange(lines, la + 1, q) || LabelLine.IsMatch(lines[q]) ||
-                t.StartsWith("case ", StringComparison.Ordinal) || t.StartsWith("default:", StringComparison.Ordinal);
+                (IsCaseLine(lines[q]) && (Ind(lines[q]) <= li + 2 || !lines[last].Trim().StartsWith("return", StringComparison.Ordinal)));
         }
         if (bad) continue;
         // the jump must not sit inside a loop or switch that the block is outside of (break/continue are excluded,
@@ -3543,7 +3555,8 @@ namespace RageLib.GtaVI.Scripting
           int li = Ind(lines[p]);
           if (li != ind - 2) break;
           int e = p + 1;
-          while (e < lines.Count && !(LabelLine.IsMatch(lines[e]) && Ind(lines[e]) <= li) && !(lines[e].Trim() == "}" && Ind(lines[e]) < ind)) e++;
+          while (e < lines.Count && !(LabelLine.IsMatch(lines[e]) && Ind(lines[e]) <= li) && !(lines[e].Trim() == "}" && Ind(lines[e]) < ind) &&
+                 !(IsCaseLine(lines[e]) && Ind(lines[e]) < ind)) e++;
           blocks.Add((m.Groups[1].Value, p, e));
           p = e;
         }

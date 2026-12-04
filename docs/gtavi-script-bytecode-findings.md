@@ -273,6 +273,14 @@ VM model:
     return size came from such a tail are now `void` (e.g. `scriptbase.func_7826`). The main script has 3,066
     functions, the count OpenVI-CE shows as well. `SPARKIV_NO_ENTERLESS_FUNCTIONS=1` turns it off.
 
+17. **Nested switch arms (2026-12-04, a correctness fix).** The pass that turns a compare tree into `switch (x)`
+    moves the labeled block of each case into its arm. That block ended only at the next label or closing brace, so
+    inside an arm of an outer switch it took the following outer arms along: `case 1:` of `switch (state - 1)` was
+    printed as a case of the inner `switch (local2)` (18 story scripts, e.g. moneykidnap `T_D9::v82`). A case line
+    of an enclosing switch now ends the block. Also, a labeled block that only one switch arm jumps to and that ends
+    in a return moves into that arm even when it holds a switch of its own (gotos 68,721 → 67,501, labels 25,180 →
+    24,005).
+
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it
     then structures. This is the generic sort helper every script carries (`while (left < right) { while
