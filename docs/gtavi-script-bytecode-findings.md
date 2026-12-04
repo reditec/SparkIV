@@ -285,7 +285,8 @@ VM model:
     `if (v == K) break;`) is a `break;`, it leaves the loop or switch around the tree. Rebuilt as `switch (v)` it
     became `default: break;`, which only leaves the new switch and runs the code after it: in sexrobots `func_634`
     unknown values ran the block meant for `0x5AE7AF4C`. Such trees now stay as compares (6 functions, +45 gotos).
-    `SPARKIV_HASH_BREAK_OLD=1` gives the old output for comparison.
+    `SPARKIV_HASH_BREAK_OLD=1` gives the old output for comparison. The passes that move blocks into switch arms
+    (hash switches, switch joins) also look for the one-line form `if (c) break;` now, not only a bare `break;`.
 
 16. **do-while at a shared label (2026-12-04).** `B: S1; if (c) goto B;` where other jumps reach B too becomes
     `B: do { S1 } while (c);` (entering at B runs the body first either way); the bottom-tested outer loop around it

@@ -1414,7 +1414,7 @@ namespace RageLib.GtaVI.Scripting
               if (lastB <= at + 1 || !IsTerminator(lines[lastB].Trim()) || Ind(lines[lastB]) != id + 4) return -1;
               var rel = new List<string>();
               for (int q = at + 2; q <= lastB; q++) rel.Add(lines[q].Trim().Length == 0 ? "" : new string(' ', Ind(lines[q]) - id - 4) + lines[q].TrimStart());
-              if (rel.Any(x => x.Trim() == "break;" || LabelLine.IsMatch(x))) return -1;
+              if (rel.Any(x => LabelLine.IsMatch(x)) || HasOuterBreak(rel, 0, rel.Count - 1)) return -1;
               cases.Add((eqb.Groups[2].Value, "=" + string.Join("\u0001", rel)));
               at = bc + 1;
               continue;
@@ -1528,7 +1528,7 @@ namespace RageLib.GtaVI.Scripting
           int last = e - 1; while (last > at && lines[last].Trim().Length == 0) last--;
           if (last <= at || !IsTerminator(lines[last].Trim()) || Ind(lines[last]) != li + 2) return null;
           // a break in the block (of a loop around the switch) would bind to the switch once moved
-          for (int k = at + 1; k < e; k++) if (lines[k].Trim() == "break;") return null;
+          if (HasOuterBreak(lines, at + 1, e - 1)) return null;
           return (at, last + 1, li + 2);   // trailing blank lines stay where they are
         }
         string Key(string k)
@@ -1604,6 +1604,20 @@ namespace RageLib.GtaVI.Scripting
     internal static string RunTextPasses(string text) => InlineTemps(text.Replace("\r\n", "\n"));
 
     private static readonly bool HashBreakOld = Environment.GetEnvironmentVariable("SPARKIV_HASH_BREAK_OLD") == "1";
+
+    /// <summary>
+    /// Whether lines <paramref name="from"/>..<paramref name="to"/> hold a break ("break;" or "if (c) break;") that
+    /// no loop or switch among them takes: moved into a switch, the switch would take it.
+    /// </summary>
+    private static bool HasOuterBreak(List<string> lines, int from, int to)
+    {
+      for (int q = from; q <= to && q < lines.Count; q++)
+      {
+        string t = lines[q].Trim();
+        if ((t == "break;" || t.EndsWith(" break;", StringComparison.Ordinal)) && LeavesRange(lines, from, q)) return true;
+      }
+      return false;
+    }
 
     /// <summary>A "case K:" / "default:" line (also the one-line form "case K: goto L;").</summary>
     private static bool IsCaseLine(string l)
@@ -3602,7 +3616,7 @@ namespace RageLib.GtaVI.Scripting
               for (int k = from + 1; k < to; k++) body.Add(lines[k].Trim().Length == 0 ? "" : new string(' ', Math.Max(0, Ind(lines[k]) - ind)) + lines[k].TrimStart());
               while (body.Count > 0 && body[^1].Trim().Length == 0) body.RemoveAt(body.Count - 1);
               // a break in the block (of a loop around the switch) would bind to the switch once moved
-              if (body.Any(x => x.Trim() == "break;")) { ok = false; break; }
+              if (HasOuterBreak(body, 0, body.Count - 1)) { ok = false; break; }
               string last = body.Count > 0 ? body[^1] : "";
               bool hasLoop = body.Any(x => { string t = x.TrimStart(); return t.StartsWith("while (", StringComparison.Ordinal) || t.StartsWith("for (", StringComparison.Ordinal) || t.StartsWith("foreach (", StringComparison.Ordinal) || t == "do" || t.StartsWith("switch (", StringComparison.Ordinal); });
               if (last == "goto " + join + ";") body[^1] = "break;";
