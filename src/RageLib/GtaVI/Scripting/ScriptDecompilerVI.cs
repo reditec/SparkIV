@@ -4911,6 +4911,15 @@ namespace RageLib.GtaVI.Scripting
               else { ok = false; break; }                                    // falls into another case block
               if (!hasLoop)
                 for (int k = 0; k < body.Count - 1; k++) if (body[k].Trim() == "goto " + join + ";") body[k] = body[k].Replace("goto " + join + ";", "break;");
+              // (2026-12-05) with loops or switches in the block: each jump to the join that no loop or switch of the
+              // block would take as its own break ("goto J;" or "if (c) goto J;")
+              if (hasLoop && !NoSwitchJoinsWide)
+                for (int k = 0; k < body.Count - 1; k++)
+                {
+                  string bt = body[k].Trim(), gj = "goto " + join + ";";
+                  if ((bt == gj || bt.StartsWith("if (", StringComparison.Ordinal) && bt.EndsWith(") " + gj, StringComparison.Ordinal)) && !InsideLoopOrSwitch(body, k))
+                    body[k] = body[k].Replace(gj, "break;");
+                }
               moved[label] = body;
             }
             if (!ok) continue;
@@ -4976,18 +4985,27 @@ namespace RageLib.GtaVI.Scripting
           foreach (var a in arms)
           {
             string last = a.Body.Count > 0 ? a.Body[^1] : "";
+            // the last arm may fall out of the switch: the same as ending in break (2026-12-05)
+            if (!NoSwitchJoinsWide && a == arms[^1] && !(IsTerminator(last.Trim()) && !last.StartsWith(" ", StringComparison.Ordinal)))
+            {
+              a.Body.Add("break;");
+              last = "break;";
+            }
             // every arm must leave (no fall-through into the next one), so the arms can be reordered and merged
             if (!(IsTerminator(last.Trim()) && !last.StartsWith(" ", StringComparison.Ordinal))) { ok = false; break; }
-            // every jump to J must leave the switch once it is a break: not inside a loop or switch of the arm
+            // every jump to J must leave the switch once it is a break: not inside a loop or switch of the arm (since
+            // 2026-12-05 those stay jumps to J, whose label stays right after the switch)
             for (int k = 0; k < a.Body.Count && ok; k++)
             {
-              if (a.Body[k].Contains(gotoJ) && InsideLoopOrSwitch(a.Body, k)) ok = false;
+              if (NoSwitchJoinsWide && a.Body[k].Contains(gotoJ) && InsideLoopOrSwitch(a.Body, k)) ok = false;
               // a break that leaves into S in a form not rewritten here ("else break;") would skip S
               string t = a.Body[k].Trim();
               if (t.EndsWith("break;", StringComparison.Ordinal) && !IsSwitchBreak(a.Body, k) && !InsideLoopOrSwitch(a.Body, k)) ok = false;
             }
           }
           if (!ok) continue;
+          // nothing to do when S is empty and every jump to J stands in a loop or switch of its arm (they stay)
+          if (interRel.Count == 0 && !arms.Any(a => Enumerable.Range(0, a.Body.Count).Any(k => a.Body[k].Contains(gotoJ) && !InsideLoopOrSwitch(a.Body, k)))) continue;
           // guards that leave one after the other are one place to copy S to: "if (a) break; if (b) break;"
           // -> "if (a || b) break;" (|| keeps the order and skips b when a holds, as before)
           if (!NoSwitchJoinsWide && interRel.Count > 0)
@@ -5038,7 +5056,7 @@ namespace RageLib.GtaVI.Scripting
                 }
                 continue;
               }
-              body.Add(b.Contains(gotoJ) ? b.Replace(gotoJ, "break;") : b);
+              body.Add(b.Contains(gotoJ) && !InsideLoopOrSwitch(a.Body, k) ? b.Replace(gotoJ, "break;") : b);
             }
             a.Body = body;
             newArms.Add(a);
