@@ -26,6 +26,9 @@ namespace RageLib.GtaVI.Pc
   /// (entry byte 5, resource byte 16). Codes 0..18 are the base table; 64..115
   /// are the executable's extension table (the Scarlett "z" platform row). These
   /// are file-type names, the same kind of knowledge as ".wtd" for GTA IV.
+  /// In game_scarlett_master.exe the two tables are pointer arrays at file offset
+  /// 0x62FBB30 (codes 0..18) and 0x618C7E0 (64..115), each with three rows z / i / #.
+  /// Code 92 is "iasf" in every row (the game's own spelling, not "zasf").
   /// </summary>
   public static class Rpf9Extensions
   {
@@ -39,7 +42,7 @@ namespace RageLib.GtaVI.Pc
     {
       ".mrf", ".cut", ".gfx", ".zcd", ".zld", ".zpmd", ".zpm", ".zed", ".zpt", ".zmap", ".ztyp", ".zch", ".zldb",
       ".zjd", ".zad", ".znv", ".znvs", ".zpl", ".znd", ".zvr", ".zwr", ".znh", ".zfd", ".zas", ".zsm", ".zscript",
-      ".zascript", ".zsma", ".zasf", ".zfc", ".zlfc", ".zcg", ".zasd", ".rdb", ".zfbs", ".zcps", ".zsp", ".ztsl", ".zmmd",
+      ".zascript", ".zsma", ".iasf", ".zfc", ".zlfc", ".zcg", ".zasd", ".rdb", ".zfbs", ".zcps", ".zsp", ".ztsl", ".zmmd",
       ".zfid", ".zmsk", ".zhdat", ".znmd", ".zsmm", ".zascd", ".zrd", ".zsmam", ".zldbmt", ".znmd", ".zkit", ".zcgc", ".zcov",
     };
 
@@ -48,7 +51,7 @@ namespace RageLib.GtaVI.Pc
 
     /// <summary>Platform letter of the PlayStation 5 build's resource extensions (".ptd"). Its eboot.bin has the
     /// same table with "p" in place of "z" (pointer arrays at vaddr 0x9ED4220 for the base table and 0x9ED9740 for the extended one, rows p / i / #),
-    /// except that it writes "iasf" for code 92.</summary>
+    /// with "iasf" for code 92 like the Xbox build.</summary>
     public const char PlayStation5 = 'p';
 
     /// <summary>The extension for a code in the Xbox Series build, or null if the code names no known type.</summary>
@@ -62,8 +65,7 @@ namespace RageLib.GtaVI.Pc
       string name = Name(code);
       if (name == null || platform == XboxSeries)
         return name;
-      if (platform == PlayStation5 && code == 92)
-        return ".iasf";
+      // Only the names with the platform letter change (".iasf", ".mrf" or ".rpf" stay as they are).
       return name.StartsWith(".z", StringComparison.Ordinal) ? "." + platform + name.Substring(2) : name;
     }
 

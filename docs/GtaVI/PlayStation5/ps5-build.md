@@ -42,7 +42,8 @@ Same format as the Xbox build (magic `9FPR`, same header layout; one header byte
 
 The PS5 eboot has the same extension table as the Xbox exe with the platform letter **p** in place of **z**
 (`.ptd`, `.pdr`, `.pmt`, `.pscript` …; pointer arrays at vaddr 0x9ED4220 for codes 0..18 and 0x9ED9740 for 64..115,
-each with three rows: p, i, #). One exception: code 92 is written `iasf` in the p row. Plain members carry the code
+each with three rows: p, i, #; in the Xbox exe at file offsets 0x62FBB30 and 0x618C7E0, rows z, i, #). Code 92 is
+written `iasf` in every row of both builds. Plain members carry the code
 too (entry byte 5); 255 means "no type" (the extension is part of the name: `.awc`, `.xml`, `.meta` …).
 
 The 64-bit path hash leaves out the extension. Two members can therefore share a hash and a path: on the Xbox,
