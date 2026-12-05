@@ -564,13 +564,7 @@ namespace SparkIV.WinUI.Viewers
       try
       {
         var textures = _rows.Select(r => r.Texture).ToList();
-        await Task.Run(() =>
-        {
-          foreach (var texture in textures)
-          {
-            texture.SavePng(Path.Combine(folder.Path, SafeFileName(texture.Title) + ".png"));
-          }
-        });
+        await Task.Run(() => TextureDictionary.SavePngs(textures, folder.Path));
         _context.ShowMessage("Exported", (textures.Count == 1 ? "1 texture" : textures.Count + " textures") + " saved to " + folder.Path + ".", false);
       }
       catch (Exception ex)
@@ -772,6 +766,18 @@ namespace SparkIV.WinUI.Viewers
     public IReadOnlyList<IViewerTexture> Textures { get; }
     internal IReadOnlyList<TexturePixels> Thumbnails { get; }
 
+    /// <summary>Each texture as a PNG file named after it in <paramref name="folder"/> ("Export all"). Returns how many.</summary>
+    internal static int SavePngs(IEnumerable<IViewerTexture> textures, string folder)
+    {
+      int count = 0;
+      foreach (var texture in textures)
+      {
+        texture.SavePng(Path.Combine(folder, ViewerExport.SafeFileName(texture.Title) + ".png"));
+        count++;
+      }
+      return count;
+    }
+
     /// <summary>Whether textures can be replaced and the file written again (GTA IV's).</summary>
     public bool CanReplace => _files.Count > 0;
 
@@ -851,8 +857,11 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>Texture dictionaries: GTA IV's .wtd, GTA VI's .ztd.</summary>
-  internal sealed class TextureViewer : IViewer
+  internal sealed class TextureViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) =>
+      new[] { new ViewerExport("png", "every texture as a PNG file", "", (l, folder) => TextureDictionary.SavePngs(((TextureDictionary)l).Textures, folder)) };
+
     public object Load(RageLib.FileSystem.Common.File file, byte[] data)
     {
       // A DDS image: a texture of a GTA VI texture pool (.ttpf), or one exported.

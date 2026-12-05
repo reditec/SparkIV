@@ -602,8 +602,62 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>Audio banks: GTA IV's .ivaud, GTA VI's .awc.</summary>
-  internal sealed class AudioViewer : IViewer
+  internal sealed class AudioViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded)
+    {
+      if (loaded is AwcBank)
+      {
+        // "Export all tracks"
+        return new[] { new ViewerExport("wav", "every track as a WAV file", "", (l, folder) =>
+        {
+          var result = new Services.AwcWaveExport.Result();
+          ((AwcBank)l).ExportAllTracks(folder, result);
+          if (result.Failed > 0 || result.Skipped > 0)
+          {
+            throw new ViewerExportIncompleteException(result.Tracks,
+              (result.Skipped > 0 ? result.Skipped + " tracks that can't be converted yet were left out. " : "") +
+              (result.Failed > 0 ? result.Failed + " failed: " + string.Join("; ", result.Errors) : ""));
+          }
+          return result.Tracks;
+        }) };
+      }
+
+      var bank = (IvaudBank)loaded;
+      var list = new List<ViewerExport>
+      {
+        // "Export as WAV" of each track: the multichannel tracks and the mono tracks (not the mono waves a
+        // multichannel track is stored as: they are in it).
+        new ViewerExport("wav", "every track as a WAV file", "", (l, folder) =>
+        {
+          var b = (IvaudBank)l;
+          var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+          int count = 0;
+          foreach (var row in b.BuildGroups().SelectMany(g => g).Where(r => r.RowKind != AudioRowKind.Member))
+          {
+            string path = ViewerExport.UniquePath(folder, ViewerExport.SafeFileName(row.Track.Name), ".wav", used);
+            using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write))
+            {
+              b.ExportWave(row.Track, stream);
+            }
+            count++;
+          }
+          return count;
+        }),
+      };
+      if (bank.SupportsMultichannelExport)
+      {
+        // "Export all": the whole bank as one WAV with a channel per wave.
+        list.Add(new ViewerExport("wav-bank", "the whole bank as one multichannel WAV file", ".wav", (l, path) =>
+        {
+          using var stream = new FileStream(path, FileMode.Create, FileAccess.Write);
+          ((IvaudBank)l).ExportAll(stream);
+          return 1;
+        }));
+      }
+      return list;
+    }
+
     public object Load(RageLib.FileSystem.Common.File file, byte[] data)
     {
       // GTA VI audio wave containers start with "ADAT".

@@ -166,15 +166,19 @@ namespace SparkIV.WinUI.Viewers
       {
         return;
       }
-      await RunAsync(() =>
+      var database = _database;
+      await RunAsync(() => WriteAll(database, folder), folder, _database.Shaders.Count, effects: _database.Effects.Count > 0);
+    }
+
+    /// <summary>"Export all": every shader in a folder per stage, the effects in effects.txt. Returns how many failed.</summary>
+    internal static int WriteAll(Sgd5Database database, string folder)
+    {
+      int failed = WriteShaders(database.Shaders, folder, byStage: true);
+      if (database.Effects.Count > 0)
       {
-        int failed = WriteShaders(_database.Shaders, folder, byStage: true);
-        if (_database.Effects.Count > 0)
-        {
-          System.IO.File.WriteAllText(Path.Combine(folder, "effects.txt"), EffectsText(_database.Effects), new UTF8Encoding(false));
-        }
-        return failed;
-      }, folder, _database.Shaders.Count, effects: _database.Effects.Count > 0);
+        System.IO.File.WriteAllText(Path.Combine(folder, "effects.txt"), EffectsText(database.Effects), new UTF8Encoding(false));
+      }
+      return failed;
     }
 
     private async Task RunAsync(Func<int> write, string folder, int count, bool effects)
@@ -311,8 +315,24 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>GTA VI shader databases (SGD5).</summary>
-  internal sealed class ShaderDatabaseViewer : IViewer
+  internal sealed class ShaderDatabaseViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) =>
+      new[]
+      {
+        new ViewerExport("shaders", "every shader (a folder per stage) and the effects (effects.txt)", "", (l, folder) =>
+        {
+          var database = (Sgd5Database)l;
+          int failed = ShaderDatabaseView.WriteAll(database, folder);
+          int written = database.Shaders.Count - failed + (database.Effects.Count > 0 ? 1 : 0);
+          if (failed > 0)
+          {
+            throw new ViewerExportIncompleteException(written, failed + " shaders could not be unpacked.");
+          }
+          return written;
+        }),
+      };
+
     public object Load(RageLib.FileSystem.Common.File file, byte[] data) => Sgd5Database.Open(data);
 
     public FrameworkElement CreateView(ViewerContext context, object loaded) => new ShaderDatabaseView(context, (Sgd5Database)loaded);

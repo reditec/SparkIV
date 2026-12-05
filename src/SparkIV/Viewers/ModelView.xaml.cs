@@ -478,8 +478,10 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>Models (.wdr), model dictionaries (.wdd) and fragments (.wft).</summary>
-  internal sealed class ModelViewer : IViewer
+  internal sealed class ModelViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) => ModelExport.Exports;
+
     public object Load(File file, byte[] data) => ModelScene.Load(file, data);
 
     public FrameworkElement CreateView(ViewerContext context, object loaded) => new ModelView(context, (ModelScene)loaded);

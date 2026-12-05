@@ -67,6 +67,20 @@ namespace SparkIV.WinUI.Viewers
     /// <summary>The tables the texts are in (GTA IV: MAIN and the mission tables; GTA VI: one).</summary>
     public IReadOnlyList<string> Tables { get; }
 
+    /// <summary>The rows as "Export text" writes them: a header, then key, table and text, one text per line.</summary>
+    public static string ToText(IEnumerable<TextTableRow> rows)
+    {
+      var text = new System.Text.StringBuilder();
+      text.AppendLine("key\ttable\ttext");
+      foreach (var row in rows)
+      {
+        // One text per line: line breaks in a text would split it.
+        text.Append(row.KeyText).Append('\t').Append(row.Table).Append('\t')
+            .AppendLine(row.Text.Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t"));
+      }
+      return text.ToString();
+    }
+
     public static TextTable Open(File file, byte[] data)
     {
       string extension = Path.GetExtension(file.Name);

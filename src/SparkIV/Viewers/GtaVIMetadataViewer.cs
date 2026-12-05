@@ -21,6 +21,8 @@
 
 \**********************************************************************/
 
+using System;
+using System.Collections.Generic;
 using System.IO;
 using Microsoft.UI.Xaml;
 using RageLib.GtaVI.Meta;
@@ -31,8 +33,19 @@ using File = RageLib.FileSystem.Common.File;
 namespace SparkIV.WinUI.Viewers
 {
   /// <summary>GTA VI table-form metadata (.zmt, the PS5 build's .pmt).</summary>
-  internal sealed class GtaVIMetadataViewer : IViewer
+  internal sealed class GtaVIMetadataViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) => loaded switch
+    {
+      Parsed => new[]
+      {
+        ViewerExport.Text("xml", "the parsed data as XML", ".xml", l => Render((Parsed)l, 0)),
+        ViewerExport.Text("nodes", "the nodes and their parameters", ".xml", l => Render((Parsed)l, 1)),
+      },
+      string => new[] { ViewerExport.Text("summary", "a summary of the metadata", ".xml", l => (string)l) },
+      _ => Array.Empty<ViewerExport>(),
+    };
+
     /// <summary>A file of another form (an RBM resource …): shown as bytes, like "Open as binary".</summary>
     private sealed record Bytes(object Loaded);
 

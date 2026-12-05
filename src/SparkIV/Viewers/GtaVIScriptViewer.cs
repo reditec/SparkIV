@@ -30,16 +30,50 @@ using File = RageLib.FileSystem.Common.File;
 namespace SparkIV.WinUI.Viewers
 {
   /// <summary>GTA VI compiled scripts (.zscript).</summary>
-  internal sealed class GtaVIScriptViewer : IViewer
+  internal sealed class GtaVIScriptViewer : IViewer, IViewerExports
   {
-    private static readonly string[] FormatNames = { "Decompiled", "Disassembly", "Natives", "Summary" };
+    private static readonly string[] FormatNames = { "Decompiled", "Disassembly", "Natives", "Summary", "Types" };
+    private static readonly string[] FormatIds = { "decompiled", "disasm", "natives", "summary", "types" };
+    private static readonly string[] FormatDescriptions =
+    {
+      "pseudo-code", "disassembly", "the natives it calls, with counts", "header, sizes and opcode statistics",
+      "the type table: classes, interfaces, methods and vtables",
+    };
 
     private sealed class Script
     {
       public ScriptProgramVI Program = null!;
       public ScriptCodecVI Codec = null!;
       public File File = null!;
-      public readonly string?[] Texts = new string?[4];
+      public readonly string?[] Texts = new string?[5];
+    }
+
+    /// <summary>The text of one format (see <see cref="FormatNames"/>), made on first use.</summary>
+    private static string Render(Script script, int index)
+    {
+      lock (script)
+      {
+        Func<uint, (ScriptProgramVI, string)?>? load = script.Program.Imports.Count > 1 ? id => LoadImport(script.File, id) : null;
+        return script.Texts[index] ??= index switch
+        {
+          0 => ScriptDecompilerVI.Decompile(script.Program, script.Codec, load),
+          1 => ScriptDisassemblerVI.Disassemble(script.Program, script.Codec),
+          2 => ScriptDisassemblerVI.NativesReport(script.Program, script.Codec),
+          3 => ScriptDisassemblerVI.Summary(script.Program, script.Codec),
+          _ => ScriptTypesReportVI.Report(script.Program, script.Codec, load),
+        };
+      }
+    }
+
+    public IReadOnlyList<ViewerExport> Exports(object loaded)
+    {
+      var list = new List<ViewerExport>();
+      for (int i = 0; i < FormatNames.Length; i++)
+      {
+        int index = i;
+        list.Add(ViewerExport.Text(FormatIds[i], FormatDescriptions[i], ".txt", l => Render((Script)l, index)));
+      }
+      return list;
     }
 
     /// <summary>Program id -> (program, name) of the .zscript members of one archive folder (filled on first use).</summary>
@@ -78,13 +112,11 @@ namespace SparkIV.WinUI.Viewers
           foreach (var o in d)
           {
             if (o is RageLib.FileSystem.Common.Directory sub) { if (depth > 0) Scan(sub, depth - 1); continue; }
-            if (o is not File f || !(f.Name.EndsWith(".zscript", StringComparison.OrdinalIgnoreCase) ||
-                                     f.Name.EndsWith(".pscript", StringComparison.OrdinalIgnoreCase))) continue;
+            if (o is not File f || !IsScriptName(f.Name)) continue;
             try
             {
-              if (!Rpf9Resource.TryOpen(f.GetData(), out _, out var sys, out _) || sys.Length < 0x118) continue;
-              var p = ScriptProgramVI.FromSystem(sys.ToArray());
-              map.TryAdd(p.ProgramId, (f, p));
+              if (ProgramOf(f.Name, f.GetData()) is ScriptProgramVI p)
+                map.TryAdd(p.ProgramId, (f, p));
             }
             catch (Exception) { /* not a readable script: skip */ }
           }
@@ -95,10 +127,37 @@ namespace SparkIV.WinUI.Viewers
       }
     }
 
+    /// <summary>The bare program as other tools extract it (the system section without the RSC9 header).</summary>
+    internal const string BareExtension = ".#script";
+
+    internal static bool IsScriptName(string name) =>
+      name.EndsWith(".zscript", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".pscript", StringComparison.OrdinalIgnoreCase) ||
+      name.EndsWith(BareExtension, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The program of a script file: an RSC9 resource (.zscript, .pscript) or, for <see cref="BareExtension"/>, the
+    /// program itself. Null when it is neither.
+    /// </summary>
+    internal static ScriptProgramVI? ProgramOf(string name, byte[] data)
+    {
+      if (Rpf9Resource.TryOpen(data, out _, out var system, out _))
+        return system.Length < 0x118 ? null : ScriptProgramVI.FromSystem(system.ToArray());
+      if (!name.EndsWith(BareExtension, StringComparison.OrdinalIgnoreCase) || data.Length < 0x118 ||
+          BitConverter.ToUInt32(data, 0) == Rpf9Resource.Magic)
+        return null;
+      try
+      {
+        return ScriptProgramVI.FromSystem(data);
+      }
+      catch (Exception ex) when (ex is InvalidDataException or ArgumentException or IndexOutOfRangeException)
+      {
+        return null;
+      }
+    }
+
     public object Load(File file, byte[] data)
     {
-      if (!Rpf9Resource.TryOpen(data, out _, out var system, out _))
-        throw new InvalidDataException("This is not a GTA VI script resource.");
+      var program = ProgramOf(file.Name, data) ?? throw new InvalidDataException("This is not a GTA VI script resource.");
       string? exe = GtaVIFileSystem.LoadedExecutable;
       if (string.IsNullOrEmpty(exe))
       {
@@ -110,7 +169,7 @@ namespace SparkIV.WinUI.Viewers
       return new Script
       {
         Codec = ScriptCodecVI.FromExecutable(exe),
-        Program = ScriptProgramVI.FromSystem(system.ToArray()),
+        Program = program,
         File = file,
       };
     }
@@ -126,20 +185,7 @@ namespace SparkIV.WinUI.Viewers
         foreach (var (name, level) in ScriptDisassemblerVI.UncertainNativeNames) ids.TryAdd(name, level);
         return (ids, ScriptTypesVI.UncertainStrings);
       };
-      view.SetFormats(FormatNames, 0, index =>
-      {
-        lock (script)
-        {
-          return script.Texts[index] ??= index switch
-          {
-            0 => ScriptDecompilerVI.Decompile(script.Program, script.Codec,
-                   script.Program.Imports.Count > 1 ? id => LoadImport(script.File, id) : null),
-            1 => ScriptDisassemblerVI.Disassemble(script.Program, script.Codec),
-            2 => ScriptDisassemblerVI.NativesReport(script.Program, script.Codec),
-            _ => ScriptDisassemblerVI.Summary(script.Program, script.Codec),
-          };
-        }
-      }, ".txt");
+      view.SetFormats(FormatNames, 0, index => Render(script, index), ".txt");
       return view;
     }
   }

@@ -116,6 +116,7 @@ namespace SparkIV.WinUI.Viewers
       var gtaviScripts = new GtaVIScriptViewer();
       ByExtension[".zscript"] = gtaviScripts;
       ByExtension[".pscript"] = gtaviScripts;  // the PS5 build's (same bytecode; natives called by its own addresses)
+      ByExtension[GtaVIScriptViewer.BareExtension] = gtaviScripts;  // the program without its resource header, as other tools extract it
       // GTA VI's anim script data: the saved objects animscript_master reads (vehicle wipers and doors, body helper bones ...).
       var animScriptData = new GtaVIAnimScriptDataViewer();
       ByExtension[".zasd"] = animScriptData;

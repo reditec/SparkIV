@@ -450,8 +450,10 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>GTA VI models (.zdr), model dictionaries (.zdd) and fragments (.zft), and the PS5 build's (.pdr, .pdd, .pft).</summary>
-  internal sealed class GtaVIModelViewer : IViewer
+  internal sealed class GtaVIModelViewer : IViewer, IViewerExports
   {
+    public System.Collections.Generic.IReadOnlyList<ViewerExport> Exports(object loaded) => ModelExport.Exports;
+
     public object Load(File file, byte[] data) => ModelScene.FromGtaVI(file, data);
 
     public Microsoft.UI.Xaml.FrameworkElement CreateView(ViewerContext context, object loaded) => new ModelView(context, (ModelScene)loaded);

@@ -24,8 +24,10 @@ using File = RageLib.FileSystem.Common.File;
 namespace SparkIV.WinUI.Viewers.GtaIV.Pc
 {
   /// <summary>GTA IV (PC) collision: static collision (.wbn) and collision dictionaries (.wbd), in the model view.</summary>
-  internal sealed class CollisionViewer : IViewer
+  internal sealed class CollisionViewer : IViewer, IViewerExports
   {
+    public System.Collections.Generic.IReadOnlyList<ViewerExport> Exports(object loaded) => ModelExport.Exports;
+
     public object Load(File file, byte[] data) =>
       CollisionScene.Load(file, data, Services.Games.Current?.Folder ?? Services.Games.InstallFolder(Services.Games.GtaIV, "Windows"));
 

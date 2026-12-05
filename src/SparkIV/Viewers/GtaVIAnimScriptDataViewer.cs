@@ -30,8 +30,11 @@ using File = RageLib.FileSystem.Common.File;
 namespace SparkIV.WinUI.Viewers
 {
   /// <summary>GTA VI anim script data (.zasd, the PS5 build's .pasd).</summary>
-  internal sealed class GtaVIAnimScriptDataViewer : IViewer
+  internal sealed class GtaVIAnimScriptDataViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) =>
+      new[] { ViewerExport.Text("text", "the saved objects as text", ".txt", l => (string)l) };
+
     public object Load(File file, byte[] data)
     {
       var zasd = AnimScriptDataVI.Read(data);

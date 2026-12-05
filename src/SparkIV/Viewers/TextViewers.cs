@@ -1,4 +1,4 @@
-﻿/**********************************************************************\
+/**********************************************************************\
 
  SparkIV
  Copyright (C) 2026  reditec
@@ -18,6 +18,8 @@
 
 \**********************************************************************/
 
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Xml;
@@ -29,8 +31,13 @@ using File = RageLib.FileSystem.Common.File;
 namespace SparkIV.WinUI.Viewers
 {
   /// <summary>Plain text and data files (.dat, .ide, .ipl ...).</summary>
-  internal sealed class TextViewer : IViewer
+  internal sealed class TextViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) =>
+      loaded is string
+        ? new[] { ViewerExport.Text("text", "the text", ".txt", l => (string)l) }
+        : Array.Empty<ViewerExport>();
+
     public object Load(File file, byte[] data)
     {
       // A byte order mark tells the encoding (the game's Readme.txt is UTF-16).
@@ -61,7 +68,7 @@ namespace SparkIV.WinUI.Viewers
     /// <summary>More than 1 % control characters (other than tab, line breaks, form feed) in the first 4 KB.</summary>
     private static bool LooksBinary(byte[] data)
     {
-      int length = System.Math.Min(data.Length, 4096);
+      int length = Math.Min(data.Length, 4096);
       int control = 0;
       for (int i = 0; i < length; i++)
       {
@@ -82,8 +89,11 @@ namespace SparkIV.WinUI.Viewers
   /// Name tables (GTA VI's audio.rpf\core.metadata.rpf\config\*.rel.nametable): the plain names of the objects in
   /// a metadata chunk, each ending with a zero byte. Shown as text, one name per line.
   /// </summary>
-  internal sealed class NameTableViewer : IViewer
+  internal sealed class NameTableViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) =>
+      new[] { ViewerExport.Text("text", "the names, one per line", ".txt", l => (string)l) };
+
     public object Load(File file, byte[] data)
     {
       var text = new StringBuilder(data.Length + 16);
@@ -118,8 +128,11 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>XML, indented for reading. Falls back to the raw text if it doesn't parse.</summary>
-  internal sealed class XmlViewer : IViewer
+  internal sealed class XmlViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) =>
+      new[] { ViewerExport.Text("xml", "the XML, indented", ".xml", l => (string)l) };
+
     public object Load(File file, byte[] data)
     {
       string text = Encoding.UTF8.GetString(data).TrimStart('\uFEFF');
@@ -137,10 +150,30 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>Compiled scripts (.sco): decompiled, Scruff format or disassembly.</summary>
-  internal sealed class ScriptViewer : IViewer
+  internal sealed class ScriptViewer : IViewer, IViewerExports
   {
     private static readonly string[] FormatNames = { "Decompiled", "Scruff (control flow)", "Disassembly" };
+    private static readonly string[] FormatIds = { "decompiled", "scruff", "disasm" };
     private static readonly CodeFormat[] Formats = { CodeFormat.FullDecompile, CodeFormat.ScruffDecompile, CodeFormat.Disassemble };
+
+    private static string Render(ScriptFile script, int index)
+    {
+      lock (script)
+      {
+        return script.GetCode(Formats[index]);
+      }
+    }
+
+    public IReadOnlyList<ViewerExport> Exports(object loaded)
+    {
+      var list = new List<ViewerExport>();
+      for (int i = 0; i < Formats.Length; i++)
+      {
+        int index = i;
+        list.Add(ViewerExport.Text(FormatIds[i], FormatNames[i].ToLowerInvariant(), ".c", l => Render((ScriptFile)l, index)));
+      }
+      return list;
+    }
 
     public object Load(File file, byte[] data)
     {
@@ -153,13 +186,7 @@ namespace SparkIV.WinUI.Viewers
     {
       var script = (ScriptFile)loaded;
       var view = new TextDocumentView(context, "", "script");
-      view.SetFormats(FormatNames, 0, index =>
-      {
-        lock (script)
-        {
-          return script.GetCode(Formats[index]);
-        }
-      }, ".c");
+      view.SetFormats(FormatNames, 0, index => Render(script, index), ".c");
       return view;
     }
   }

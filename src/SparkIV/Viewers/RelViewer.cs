@@ -35,9 +35,21 @@ namespace SparkIV.WinUI.Viewers
   /// name where known, type byte, offset, size, named stream ids found in it) and the objects with their bytes. The
   /// fields of the object types are not decoded yet.
   /// </summary>
-  internal sealed class RelViewer : IViewer
+  internal sealed class RelViewer : IViewer, IViewerExports
   {
     private static readonly string[] FormatNames = { "Overview", "Objects", "Objects with fields", "Wave banks" };
+    private static readonly string[] FormatIds = { "overview", "objects", "fields", "wavebanks" };
+
+    public IReadOnlyList<ViewerExport> Exports(object loaded)
+    {
+      var list = new List<ViewerExport>();
+      for (int i = 0; i < FormatNames.Length; i++)
+      {
+        int format = i;
+        list.Add(ViewerExport.Text(FormatIds[i], FormatNames[i].ToLowerInvariant(), ".txt", l => Text((Loaded)l, format)));
+      }
+      return list;
+    }
 
     /// <summary>"Objects with data" shows at most this many objects (the sounds have about 242,000).</summary>
     private const int MaxDataObjects = 20000;

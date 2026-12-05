@@ -127,15 +127,7 @@ namespace SparkIV.WinUI.Viewers
       }
       try
       {
-        var text = new StringBuilder();
-        text.AppendLine("key\ttable\ttext");
-        foreach (var row in _shown)
-        {
-          // One text per line: line breaks in a text would split it.
-          text.Append(row.KeyText).Append('\t').Append(row.Table).Append('\t')
-              .AppendLine(row.Text.Replace("\r", "\\r").Replace("\n", "\\n").Replace("\t", "\\t"));
-        }
-        await System.IO.File.WriteAllTextAsync(path, text.ToString(), new UTF8Encoding(true));
+        await System.IO.File.WriteAllTextAsync(path, TextTable.ToText(_shown), new UTF8Encoding(true));
         _context.ShowMessage("Exported", _shown.Count.ToString("N0") + " texts saved to " + path, false);
       }
       catch (Exception ex)
@@ -151,8 +143,19 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>Text tables of every game: GTA IV's .gxt, GTA VI's .zldbmt.</summary>
-  internal sealed class TextTableViewer : IViewer
+  internal sealed class TextTableViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) =>
+      new[]
+      {
+        new ViewerExport("text", "the texts: key, table and text, one per line", ".txt", (l, path) =>
+        {
+          // As "Export text" writes them (with a byte order mark: the texts are in every language).
+          System.IO.File.WriteAllText(path, TextTable.ToText(((TextTable)l).Rows), new UTF8Encoding(true));
+          return 1;
+        }),
+      };
+
     public object Load(RageLib.FileSystem.Common.File file, byte[] data) => TextTable.Open(file, data);
 
     public FrameworkElement CreateView(ViewerContext context, object loaded) => new TextTableView(context, (TextTable)loaded);

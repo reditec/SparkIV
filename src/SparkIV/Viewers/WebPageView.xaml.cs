@@ -756,8 +756,20 @@ namespace SparkIV.WinUI.Viewers
   }
 
   /// <summary>In-game web pages (.whm).</summary>
-  internal sealed class WebPageViewer : IViewer
+  internal sealed class WebPageViewer : IViewer, IViewerExports
   {
+    public IReadOnlyList<ViewerExport> Exports(object loaded) =>
+      new[]
+      {
+        // "Export as HTML"
+        new ViewerExport("html", "the page as HTML with its images", "", (l, folder) =>
+        {
+          var (_, page) = ((WebSite, WebPage))l;
+          page.Export(folder);
+          return 1 + page.Images.Count;
+        }),
+      };
+
     // The language chosen last, while SparkIV runs.
     internal static string? s_language;
 

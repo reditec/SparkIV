@@ -36,6 +36,27 @@ namespace SparkIV.WinUI.Viewers
   /// </summary>
   internal static class ModelExport
   {
+    /// <summary>
+    /// "Export model" of the model view, for the parts the view shows when it opens (the first level of detail):
+    /// as Wavefront OBJ or Valve SMD, with the textures as PNG files next to it.
+    /// </summary>
+    public static IReadOnlyList<ViewerExport> Exports { get; } = new[]
+    {
+      new ViewerExport("obj", "the model as Wavefront OBJ (with .mtl), its textures as PNG next to it", ".obj", (l, path) => WriteShown((ModelScene)l, path)),
+      new ViewerExport("smd", "the model as Valve Studiomdl SMD (with the skeleton), its textures as PNG next to it", ".smd", (l, path) => WriteShown((ModelScene)l, path)),
+    };
+
+    private static int WriteShown(ModelScene scene, string path)
+    {
+      var shown = scene.Root.CheckedMeshes().ToList();
+      if (shown.Count == 0)
+      {
+        throw new InvalidDataException("The model has no parts to export.");
+      }
+      int textures = Write(scene, shown, path);
+      return 1 + textures + (Path.GetExtension(path).Equals(".obj", StringComparison.OrdinalIgnoreCase) ? 1 : 0);
+    }
+
     /// <summary>Returns the number of texture files written next to it.</summary>
     public static int Write(ModelScene scene, IReadOnlyCollection<int> meshIds, string path)
     {
