@@ -179,6 +179,7 @@ namespace SparkIV.WinUI.Model
       Add("Animation", 5, AnimationGlyph, ".zpmd", "Parameterized motion dictionary");
       Add("Scripts", 7, ScriptGlyph, ".zsc", "Compiled Scripts");
       Add("Scripts", 7, ScriptGlyph, ".zscript", "Compiled Scripts");
+      Add("Scripts", 7, ScriptGlyph, ".zasd", "Anim script data");
       Add("Text and Data", 8, TextGlyph, ".zmt", "Metadata");
       Add("Text and Data", 8, TextGlyph, ".zldbmt", "Text database (subtitles)");
       Add("Text and Data", 8, TextGlyph, ".psin", "Parser metadata (PSIN)");

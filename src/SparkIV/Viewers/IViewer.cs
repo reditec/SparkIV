@@ -116,6 +116,10 @@ namespace SparkIV.WinUI.Viewers
       var gtaviScripts = new GtaVIScriptViewer();
       ByExtension[".zscript"] = gtaviScripts;
       ByExtension[".pscript"] = gtaviScripts;  // the PS5 build's (same bytecode; natives called by its own addresses)
+      // GTA VI's anim script data: the saved objects animscript_master reads (vehicle wipers and doors, body helper bones ...).
+      var animScriptData = new GtaVIAnimScriptDataViewer();
+      ByExtension[".zasd"] = animScriptData;
+      ByExtension[".pasd"] = animScriptData;
       // Audio banks of every game: GTA IV's .ivaud, GTA VI's .awc (members whose first bytes are "ADAT").
       var audio = new AudioViewer();
       ByExtension[".ivaud"] = audio;
