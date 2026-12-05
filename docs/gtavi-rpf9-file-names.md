@@ -30,7 +30,7 @@ shipped lists are generated from them with `tools/re/names/NamesTool` (`verify`,
 - **OpenVI-CE trust.** The GTA6-StringsDatabase appears to contain many brute-forced names. A name that only it lists
   ranks one level lower: files become likely instead of verified, strings become guess instead of likely
   (`tools/re/names/lower_openvice_trust.py`).
-- **Sources:** `namelists` (GTA6_NameLists, PB07), `openvice` (OpenVI-CE team, permission i64_re), `sparkiv`, and
+- **Sources:** `namelists` (GTA6_NameLists, Midget), `openvice` (OpenVI-CE team, permission i64_re), `sparkiv`, and
   `rdr2-audiotracks` (RAGE-StringsDatabase). Two or more sources mean independent confirmation.
 - **Double extensions.** 68,857 names had an extension hashed into them (`african_collared_dove.awc`) plus the file
   list's placeholder type `.bin`, which was appended. `tools/re/names/fix_double_ext.py` drops the placeholder when

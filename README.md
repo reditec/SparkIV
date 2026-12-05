@@ -63,10 +63,10 @@ Download `reditec.SparkIV-win-Setup.exe` from the [releases](https://github.com/
 - **Ahmed Walid** ([ahmed605](https://github.com/ahmed605/SparkIV)) continued it.
 - **Silent Spud** ([SilentSpud](https://github.com/SilentSpud/SparkIV)) moved it to modern .NET.
 - **reditec** has rebuilt it as a WinUI app with new viewers since 2026 and added support for RDR2 and GTA VI.
-- **PB07** helped with the Grand Theft Auto VI support, above all with the file names and the decryption.
+- **Midget** helped with the Grand Theft Auto VI support, above all with the file names and the decryption.
 - The **OpenVI-CE team** built the [GTA6-StringsDatabase](https://github.com/OpenVI-CE-Team/GTA6-StringsDatabase) of
   Grand Theft Auto VI file names. SparkIV's GTA VI file names and hashed script strings are partly based on it, used
-  with written permission from **i64_re** (OpenVI-CE); many of the names were found by reditec and PB07.
+  with written permission from **i64_re** (OpenVI-CE); many of the names were found by reditec and Midget.
 
 Third-party components:
 - [SharpZipLib](https://github.com/icsharpcode/SharpZipLib) (MIT)
