@@ -2032,8 +2032,16 @@ namespace RageLib.GtaVI.Scripting
             if (le.Success && le.Groups[1].Value == v)
             {
               if (at + 1 >= lines.Count || lines[at + 1].Trim() != "{" || Ind(lines[at + 1]) != id) return -1;
+              int before = cases.Count;
               int after = Seq(at + 2, id + 4);
               if (after < 0 || after >= lines.Count || lines[after].Trim() != "}" || Ind(lines[after]) != id) return -1;
+              // values that fall out of an "if (v != K)" block at the end of this range do not go on after the
+              // tree: they leave the range block, and the rest of the tree tests other ranges, so they reach the
+              // default. Unlisted values go there anyway: drop their cases. (Before 2026-12-05 they went on after
+              // the tree, which skipped the default.)
+              if (!NoHashElse)
+                for (int c = cases.Count - 1; c >= before; c--)
+                  if (cases[c].label == AfterTree) cases.RemoveAt(c);
               les++;
               at = after + 1;
               continue;
@@ -2089,6 +2097,51 @@ namespace RageLib.GtaVI.Scripting
               if (after < 0) return -1;
               return after;
             }
+            // a part of the tree an earlier round already made a switch: "if (v <= K) { switch (v) { ... } }". Its
+            // arms are leaves (a jump, or statements ending in one), its default is the tree's default.
+            if (!NoHashMerge && t == "switch (" + v + ")")
+            {
+              int close = ParseSwitch(lines, at, out var sarms);
+              if (close < 0 || !sarms.Any(a => a.Labels.Contains("default:"))) return -1;
+              foreach (var a in sarms)
+              {
+                var body = a.Body.Where(x => x.Trim().Length > 0).ToList();
+                if (body.Count == 0) return -1;
+                string last = body[^1];
+                // an arm must leave by a jump of its own: a break (or falling out) would go on after this switch
+                if (last.StartsWith(" ", StringComparison.Ordinal) || !IsTerminator(last.Trim()) || last.Trim() == "break;") return -1;
+                if (body.Any(x => LabelLine.IsMatch(x)) || HasOuterBreak(body, 0, body.Count - 1)) return -1;
+                bool jump = body.Count == 1 && body[0].StartsWith("goto L_", StringComparison.Ordinal);
+                string target = jump ? body[0].Substring(5, body[0].Length - 6) : "=" + string.Join("\u0001", body);
+                string asDefault = jump ? body[0] : body.Count == 1 ? body[0] : target;
+                foreach (var lb in a.Labels)
+                {
+                  if (lb == "default:") { if (def == null) def = asDefault; else if (def != asDefault) return -1; }
+                  else cases.Add((lb.Substring(5, lb.Length - 6).Trim(), target));
+                }
+              }
+              return close + 1;
+            }
+            // the default as statements that end in a jump ("local6 = {}; return local6;")
+            if (!NoHashMerge && !IsTerminator(t) && IsPlainStatement(t))
+            {
+              var stmts = new List<string> { t };
+              int q = at + 1;
+              while (q < lines.Count && stmts.Count < 8)
+              {
+                if (lines[q].Trim().Length == 0) { q++; continue; }
+                if (Ind(lines[q]) != id) return -1;
+                string u = lines[q].Trim();
+                if (IsTerminator(u)) { stmts.Add(u); break; }
+                if (!IsPlainStatement(u)) return -1;
+                stmts.Add(u);
+                q++;
+              }
+              if (q >= lines.Count || !IsTerminator(stmts[^1]) || stmts[^1] == "break;") return -1;
+              string d = "=" + string.Join("\u0001", stmts);
+              if (def == null) def = d; else if (def != d) return -1;
+              return q + 1;
+            }
             if (!IsTerminator(t)) return -1;
             if (def == null) def = t; else if (def != t) return -1;
             return at + 1;
@@ -2141,7 +2194,14 @@ namespace RageLib.GtaVI.Scripting
             return at + 1;
           }
           if (at + 1 >= lines.Count || lines[at + 1].Trim() != "{" || Ind(lines[at + 1]) != id) return -1;
+          int casesBefore = cases.Count; string? defBefore = def;
           int inner = Neg(at + 2, id + 4);
+          // the block may hold any part of the tree: "if (v != K) { if (v == B) goto L; default; }"
+          if (inner < 0 && !NoHashMerge)
+          {
+            cases.RemoveRange(casesBefore, cases.Count - casesBefore); def = defBefore;
+            inner = Seq(at + 2, id + 4);
+          }
           if (inner < 0 || inner >= lines.Count || lines[inner].Trim() != "}" || Ind(lines[inner]) != id) return -1;
           return NeTarget(ne.Groups[2].Value, inner, id);
         }
@@ -2177,6 +2237,11 @@ namespace RageLib.GtaVI.Scripting
           foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(lines[k], @"goto (L_[0-9A-F]+);"))
             refs[m.Groups[1].Value] = refs.TryGetValue(m.Groups[1].Value, out int c) ? c + 1 : 1;
         }
+        // jumps inside the bodies the switch takes over ("=..." leaves and a default of several statements) stay jumps:
+        // their labels must stay where they are
+        foreach (string body in cases.Select(c => c.label).Append(def).Where(x => x.StartsWith("=", StringComparison.Ordinal) || x.Contains('\u0001')))
+          foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(body, @"goto (L_[0-9A-F]+);"))
+            refs[m.Groups[1].Value] = refs.TryGetValue(m.Groups[1].Value, out int c) ? c + 1 : 1;
         // a label's block: from its line to the next label of the same indentation or the end of its block
         (int from, int to, int bodyInd)? Block(string label)
         {
@@ -2241,6 +2306,7 @@ namespace RageLib.GtaVI.Scripting
         {
           var defBody = new List<string>();
           if (defTarget != null) Body(defTarget, defBody);
+          else if (def.StartsWith("=", StringComparison.Ordinal)) Body(def, defBody);
           else defBody.Add(pad2 + def);
           outLines.Add(pad1 + "default:");
           outLines.AddRange(defBody);
@@ -2266,7 +2332,20 @@ namespace RageLib.GtaVI.Scripting
     internal static bool NoSwitchJoinsWide = Environment.GetEnvironmentVariable("SPARKIV_NO_SWITCH_JOINS_WIDE") == "1";
     /// <summary>Rounds of the jump passes (until nothing changes). 12 before 2026-12-05: large functions with many
     /// switches stopped half done (SPARKIV_OUTER_ROUNDS=n to compare).</summary>
-    internal static bool NoSecondGotoRound = Environment.GetEnvironmentVariable("SPARKIV_NO_SECOND_GOTO_ROUND") == "1";
+    /// <summary>HashSwitches without the 2026-12-05 additions: parts already made switches, defaults of several statements.</summary>
+    internal static bool NoHashMerge = Environment.GetEnvironmentVariable("SPARKIV_NO_HASH_MERGE") == "1";
+
+    /// <summary>A simple statement: ends in ";", no control flow, no label, no block brace, no case label.</summary>
+    private static bool IsPlainStatement(string t) =>
+      t.EndsWith(";", StringComparison.Ordinal) && !LabelLine.IsMatch(t) && !IsCaseLine(t) &&
+      !t.StartsWith("if (", StringComparison.Ordinal) && !t.StartsWith("else", StringComparison.Ordinal) &&
+      !t.StartsWith("switch (", StringComparison.Ordinal) && !t.StartsWith("while (", StringComparison.Ordinal) &&
+      !t.StartsWith("for (", StringComparison.Ordinal) && !t.StartsWith("foreach (", StringComparison.Ordinal) &&
+      !t.StartsWith("do", StringComparison.Ordinal) && !t.StartsWith("}", StringComparison.Ordinal) && !t.StartsWith("{", StringComparison.Ordinal) &&
+      !t.Contains("goto ", StringComparison.Ordinal) && !t.StartsWith("break", StringComparison.Ordinal) &&
+      !t.StartsWith("continue", StringComparison.Ordinal) && !t.StartsWith("return", StringComparison.Ordinal);
+
+    internal static bool NoSecondGotoRound =Environment.GetEnvironmentVariable("SPARKIV_NO_SECOND_GOTO_ROUND") == "1";
     internal static int OuterRounds =int.TryParse(Environment.GetEnvironmentVariable("SPARKIV_OUTER_ROUNDS"), out int or) && or > 0 ? or : 64;
     /// <summary>HashSwitches as before 2026-12-05: "if (v != K) { ... } else { E }" sent K past the tree (wrong).</summary>
     internal static bool NoHashElse = Environment.GetEnvironmentVariable("SPARKIV_HASH_ELSE_OLD") == "1";
