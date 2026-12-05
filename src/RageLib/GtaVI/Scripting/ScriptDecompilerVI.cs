@@ -1252,6 +1252,7 @@ namespace RageLib.GtaVI.Scripting
             if (!NoChoicePasses && ValueSinks(lines)) any = true;
             for (int round = 0; round < 8 && HashSwitches(lines); round++) any = true;
             for (int round = 0; round < 8 && SwitchJoins(lines); round++) any = true;
+            if (!NoSwitchJoinsWide && BreakArmBlocks(lines)) any = true;
             if (TailDuplicate(lines)) any = true;
           }
           for (int round = 0; round < 8 && IfGotos(lines); round++) any = true;
@@ -1353,13 +1354,29 @@ namespace RageLib.GtaVI.Scripting
       // branch may now be short enough to move, so jumps that are left get a second round (2026-12-05)
       if (!NoGotoPasses && !NoSecondGotoRound && lines.Any(l => l.Contains("goto L_")))
       {
+        static int GotoCount(List<string> ls) { int n = 0; foreach (var l in ls) if (l.Contains("goto L_")) n++; return n; }
+        void Clean()
+        {
+          if (!NoReadability)
+            ForEachFunction(lines, f =>
+            {
+              for (int round = 0; round < 8 && EmptyThen(f); round++) { }
+              DropAfterJumps(f);
+            });
+        }
         GotoPasses();
-        if (!NoReadability)
-          ForEachFunction(lines, f =>
-          {
-            for (int round = 0; round < 8 && EmptyThen(f); round++) { }
-            DropAfterJumps(f);
-          });
+        Clean();
+        // the jump passes may have made new "x = k; switch (x)" pairs (a state dispatch whose blocks moved into its
+        // arms): resolve them and go again while that removes jumps
+        for (int r = 0; r < 3 && !NoReadability && !NoConstStores; r++)
+        {
+          int before = GotoCount(lines);
+          if (before == 0) break;
+          ConstStoreTests(lines, switches: true);
+          GotoPasses();
+          Clean();
+          if (GotoCount(lines) >= before) break;
+        }
         if (!NoReadability && !NoEarlyExits) EarlyExits(lines);
       }
       // "x = {};" twice in a row (one temporary zeroed for each "new T()" argument of a call): once is enough
@@ -4681,6 +4698,56 @@ namespace RageLib.GtaVI.Scripting
     }
 
     /// <summary>
+    /// A state dispatch: switch (s) { case 0: break; case 1: goto L1; ... default: goto J; }  S0  L1: S1 ...  J:
+    /// The arms that break fall into S0, which has no label, so pattern A of SwitchJoins (every arm a jump to a block)
+    /// does not see it. S0 gets a label of its own and those arms jump to it; the result is kept only when SwitchJoins
+    /// then leaves fewer jumps in the function than before. Returns true if anything changed.
+    /// </summary>
+    private static bool BreakArmBlocks(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      static int Gotos(List<string> ls) { int n = 0; foreach (var l in ls) if (l.Contains("goto L_")) n++; return n; }
+      bool changed = false;
+      int tried = 0;
+      for (int i = 0; i < lines.Count && tried < 64; i++)
+      {
+        string head = lines[i].TrimStart();
+        if (!head.StartsWith("switch (", StringComparison.Ordinal)) continue;
+        int ind = Ind(lines[i]);
+        int close = ParseSwitch(lines, i, out var arms);
+        if (close < 0 || arms.Count < 2) continue;
+        var breaks = arms.Where(a => a.Body.Count == 1 && a.Body[0] == "break;").ToList();
+        if (breaks.Count == 0 || !arms.All(a => breaks.Contains(a) || a.Body.Count == 1 && a.Body[0].StartsWith("goto L_", StringComparison.Ordinal))) continue;
+        // S0: statements right after the switch, up to the first label of the switch's depth
+        int s = close + 1;
+        while (s < lines.Count && lines[s].Trim().Length == 0) s++;
+        if (s >= lines.Count || LabelLine.IsMatch(lines[s]) || Ind(lines[s]) != ind) continue;
+        int e = s;
+        while (e < lines.Count && !LabelLine.IsMatch(lines[e]) && !(lines[e].Trim().Length > 0 && Ind(lines[e]) < ind)) e++;
+        if (e >= lines.Count || !LabelLine.IsMatch(lines[e]) || Ind(lines[e]) != ind - 2) continue;
+        tried++;
+        string label;
+        int n = 0;
+        do label = "L_F" + (n++).ToString("X5", CultureInfo.InvariantCulture); while (lines.Any(l => l.Contains(label + ":") || l.Contains(label + ";")));
+        var copy = new List<string>(lines);
+        foreach (var a in breaks) a.Body[0] = "goto " + label + ";";
+        var printed = PrintSwitch(head, ind, arms);
+        copy.RemoveRange(i, close + 1 - i);
+        copy.InsertRange(i, printed);
+        copy.Insert(i + printed.Count, new string(' ', ind - 2) + label + ":");
+        int before = Gotos(lines);
+        SwitchJoins(copy, keepArmJumps: true);
+        for (int round = 0; round < 4 && SwitchJoins(copy); round++) { }
+        RemoveUnusedLabels(copy);
+        if (Gotos(copy) >= before || copy.Any(l => l.Contains(label))) continue;
+        lines.Clear();
+        lines.AddRange(copy);
+        changed = true;
+      }
+      return changed;
+    }
+
+    /// <summary>
     /// In a switch arm: "if (a)\n{\n    break;\n}" -> "if (a) break;", then guards next to each other at the same depth
     /// that leave the switch -> "if (a || b) break;". The merged line stays below 160 characters.
     /// </summary>
@@ -4724,7 +4791,7 @@ namespace RageLib.GtaVI.Scripting
     /// A block moves into its case when only the switch jumps to its label and it is not entered by fall-through;
     /// a jump to the join J at the end of a case (or fall-through into J) becomes break.
     /// </summary>
-    private static bool SwitchJoins(List<string> lines)
+    private static bool SwitchJoins(List<string> lines, bool keepArmJumps = false)
     {
       static int Ind(string l) => l.Length - l.TrimStart().Length;
       bool changed = false;
@@ -4735,9 +4802,33 @@ namespace RageLib.GtaVI.Scripting
         int ind = Ind(lines[i]);
         int close = ParseSwitch(lines, i, out var arms);
         if (close < 0 || arms.Count == 0) continue;
-        // an arm ending in a jump to where the switch falls out anyway: break
+        // an arm ending in a jump to where the switch falls out anyway: break (not for BreakArmBlocks, whose arms
+        // jump there on purpose)
+        if (!keepArmJumps)
         {
           string? after = FallsTo(lines, close + 1);
+          // a switch at the end of an arm of an outer switch, followed only by that arm's "break;": leaving it goes
+          // where the outer switch falls out to
+          if (after == null && !NoSwitchJoinsWide)
+          {
+            int nb = close + 1; while (nb < lines.Count && lines[nb].Trim().Length == 0) nb++;
+            if (nb < lines.Count && lines[nb].Trim() == "break;" && Ind(lines[nb]) == ind)
+            {
+              int up = i - 1;
+              while (up >= 0 && (lines[up].Trim().Length == 0 || Ind(lines[up]) >= ind)) up--;
+              if (up >= 0 && IsCaseLine(lines[up]) && Ind(lines[up]) == ind - 4)
+              {
+                int oh = up - 1;
+                while (oh >= 0 && !(Ind(lines[oh]) == ind - 8 && lines[oh].TrimStart().StartsWith("switch (", StringComparison.Ordinal)) &&
+                       (lines[oh].Trim().Length == 0 || Ind(lines[oh]) >= ind - 4 || lines[oh].Trim() == "{" && Ind(lines[oh]) == ind - 8)) oh--;
+                if (oh >= 0 && Ind(lines[oh]) == ind - 8 && lines[oh].TrimStart().StartsWith("switch (", StringComparison.Ordinal))
+                {
+                  int oclose = ParseSwitch(lines, oh, out _);
+                  if (oclose > close) after = FallsTo(lines, oclose + 1);
+                }
+              }
+            }
+          }
           if (after != null)
           {
             bool any2 = false;
