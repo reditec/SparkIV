@@ -22,7 +22,7 @@ All files are UTF-8, tab-separated, with one header line. Texts never contain ta
 | Status | Meaning |
 |---|---|
 | `confirmed` | The hash matches, **and** the text itself occurs in the game files: executable strings, strings inside the archives (metadata, anim dictionaries, conversations) or a verified file name. |
-| `verified` | (files only) The 64-bit hash matches, but the text was not found as a string in the game data. With 64 bits a chance match is practically impossible, so the path is right in lower case. |
+| `verified` | Files: the 64-bit hash matches, but the text was not found as a string in the game data. With 64 bits a chance match is practically impossible, so the path is right in lower case. Strings: a text value of the parsed-data files, whose 32-bit joaat **and** 64-bit hash (the value the file stores beside it, MurmurHash3 x64 low 64 of the lower-case text) both match (evidence `hash32,hash64`). |
 | `likely` | Files: the hash matches, but the only source is the GTA6-StringsDatabase (`openvice`), which appears to contain many brute-forced names. Such a name is still better than none, so it ranks one level below `verified`. Exception: an `.awc` bank whose own name starts at least 3 verified track names inside it is raised to `verified` (evidence `content:track-names:N`); the tracks' hashes test the name independently. Strings: the 32-bit hash matches and the text is not in the game data; it fits the context, a second source confirms it, or it comes from an identifier list. A chance match is possible but rare. |
 | `guess` | (strings only) The 32-bit hash matches, but the text came from a wide search (word combinations, GPU brute force) or only from the GTA6-StringsDatabase. It may be a chance collision. |
 
@@ -68,7 +68,7 @@ The tables are split by top-level archive, and further by archive path, so that 
 | `status`, `sources` | see above |
 | `evidence` | `hash32`, the `game:*` tags as for files, and `game:file-name` (the text is a verified file name) |
 | `uses` | how often the constant occurs in the story scripts (literals) |
-| `note` | `method:` how it was found (`name-list` = taken from a source's identifier list); `earlier marked sure` = an older list called it sure, but no game string backs it up; `zasd:N` = the hash occurs N times in the anim script data (`.zasd`, bone names of vehicle parts) |
+| `note` | `method:` how it was found (`name-list` = taken from a source's identifier list); `earlier marked sure` = an older list called it sure, but no game string backs it up; `zasd:N` = the hash occurs N times in the anim script data (`.zasd`, bone names of vehicle parts); `parseddata:<roles>:N` = a node, parameter or value name of the parsed-data files (`parseddata_final.rpf`, shop and location setups), N uses; `method:hash-pair` = confirmed by both hashes of a parsed-data value (see `verified`); `method:context` = a node or parameter name that fits its role |
 
 ## audio.tsv
 
