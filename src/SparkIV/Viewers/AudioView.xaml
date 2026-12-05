@@ -69,7 +69,7 @@
                 <Grid Padding="12,4,24,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MinWidth="200" />
-                        <ColumnDefinition Width="170" />
+                        <ColumnDefinition Width="270" />
                         <ColumnDefinition Width="80" />
                         <ColumnDefinition Width="100" />
                     </Grid.ColumnDefinitions>
@@ -103,7 +103,7 @@
                             <Grid Opacity="{x:Bind RowOpacity}" ToolTipService.ToolTip="{x:Bind PlayHint}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" MinWidth="200" />
-                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="270" />
                                     <ColumnDefinition Width="80" />
                                     <ColumnDefinition Width="100" />
                                 </Grid.ColumnDefinitions>
@@ -117,7 +117,7 @@
                                                Foreground="{ThemeResource UncertainNameBrush}" ToolTipService.ToolTip="{x:Bind MarkedNameHint}" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="{x:Bind Channels}" Padding="8,0" VerticalAlignment="Center"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                           ToolTipService.ToolTip="{x:Bind Channels}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Grid.Column="2" Text="{x:Bind DurationText}" Padding="8,0" VerticalAlignment="Center" HorizontalAlignment="Right"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Grid.Column="3" Text="{x:Bind RateText}" Padding="8,0" VerticalAlignment="Center" HorizontalAlignment="Right"
