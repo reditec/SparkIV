@@ -1586,6 +1586,7 @@ hash	kind	text	status	sources	evidence	uses	note
 054f6c98	literal	motelambulance	confirmed	openvice,sparkiv	hash32,game:file-name	10	method:game-corpus
 055022b8	literal	coa_helis_truck	guess	openvice	hash32	3	method:file-name
 0552e24d	literal	fro_barbw_barb_quest_l	guess	openvice	hash32	2	method:file-name
+0552ea55	literal	wiper_blade_rf_mover	likely	namelists	hash32		method:name-list; zasd:222
 05536ff4	literal	ped_military_male_01	confirmed	openvice	hash32,game:file-name	1	method:file-name
 0553d10e	literal	csc_mlm_initi_mcs2_vehicle_reveal	confirmed	openvice	hash32,game:file-name	1	method:file-name
 05543dc3	literal	css_farmcd_ig1_no_resp2	guess	openvice	hash32	1	method:file-name
@@ -4338,6 +4339,7 @@ hash	kind	text	status	sources	evidence	uses	note
 0ecc2000	literal	cmp_weedg_spot_combat_l	guess	openvice	hash32	2	method:file-name
 0ece2e76	literal	scriptlayout/bankdruthers	confirmed	openvice	hash32,game:file-name	1	method:file-name
 0ece70cf	literal	air_droneau	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	2	method:game-corpus
+0ecfa324	literal	light_cover_lwr_lf	likely	namelists	hash32		method:name-list; zasd:2
 0ed081da	literal	veh_taxi_m_accept1_j	guess	openvice	hash32	1	method:file-name
 0ed0ad6e	literal	scripted@story@mny_escrt@ig19_celeb_enters_booth@mny_escrt_ig19_celeb_enters_booth	confirmed	openvice	hash32,game:file-name	1	method:file-name
 0ed22b68	literal	ie_dump_ig2_encounter1_ho1_l	guess	openvice	hash32	2	method:file-name
@@ -6781,6 +6783,7 @@ hash	kind	text	status	sources	evidence	uses	note
 16ebf770	literal	ci_up_piano_v1_s2_taunt_l	guess	openvice	hash32	3	method:file-name
 16ec4e59	literal	ie_esctm_3am_chase_c2_3	guess	openvice	hash32	3	method:file-name
 16edd828	literal	bil_pent_outro_009	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	4	method:game-corpus
+16ee16b2	literal	headlight_hi_l	likely	namelists	hash32		method:name-list; zasd:1
 16ef77d9	literal	ci_up_hcguest_v1_attract2	guess	openvice	hash32	3	method:file-name
 16efaf6d	literal	cashierselfie_crosstown_dutchcourage	confirmed	openvice	hash32,game:file-name	1	method:file-name
 16f0ef9c	literal	leaveoffice	likely	sparkiv	hash32	53	method:game-corpus
@@ -11311,6 +11314,7 @@ hash	kind	text	status	sources	evidence	uses	note
 26838e13	literal	clerk	confirmed	sparkiv	hash32,game:archives	97	method:game-corpus
 2685ad90	literal	ptfr_c4_sel_csc_mia_m7_l	guess	openvice	hash32	1	method:file-name
 2685e055	literal	com_show_ferry_dam_l_l	guess	openvice	hash32	1	method:file-name
+268716b7	literal	clutch_mover	likely	namelists	hash32		method:name-list; zasd:6
 26875632	literal	interactiveevents/watercraftdog/portgellhorncoast/cool_dog	guess	openrage	hash32		list:openrage string
 2687e54e	literal	freewaychase	guess	openrage	hash32		list:openrage program
 2688079f	literal	scriptlayout/acthubracinggellhornsupercars	confirmed	openvice	hash32,game:file-name	1	method:file-name
@@ -11945,6 +11949,7 @@ hash	kind	text	status	sources	evidence	uses	note
 28c360e0	literal	ban_final_confront_outro3	guess	openvice	hash32	9	method:file-name
 28c392d5	literal	com_kbos_plnd_wrngway_hs_2	guess	openvice	hash32	2	method:file-name
 28c456b4	literal	ft_ban_distr_call_v2_l	guess	openvice	hash32	3	method:file-name
+28c4d97a	literal	light_cover_lwr_rf	likely	namelists	hash32		method:name-list; zasd:2
 28c66298	literal	ie_ufos_v2_ufo_damage_1	guess	openvice	hash32	4	method:file-name
 28c6634b	literal	gangcarfollow_s4sdrughouserialtobridge	confirmed	openvice	hash32,game:file-name	1	method:file-name
 28c6caa8	literal	csc_stu_plane_land	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
@@ -13625,6 +13630,7 @@ hash	kind	text	status	sources	evidence	uses	note
 2e700624	literal	ie_qqfltl_flirt_idle_3	guess	openvice	hash32	3	method:file-name
 2e700761	literal	bil_fun_find_mattia_l	guess	openvice	hash32	2	method:file-name
 2e70dd24	literal	ie_bshu_escort_nearby_pass	guess	openvice	hash32	2	method:file-name
+2e71c225	literal	throttle_mover	likely	namelists	hash32		method:name-list; zasd:1
 2e71f75b	literal	csc_drt_mall_improvmts_j	guess	openvice	hash32	13	method:file-name
 2e72b363	literal	bil_preci_barricade_locker	guess	openvice	hash32	4	method:file-name
 2e72e94c	literal	csc_stu_party_sold_coins_j	guess	openvice	hash32	5	method:file-name
@@ -15268,6 +15274,7 @@ hash	kind	text	status	sources	evidence	uses	note
 33ea4482	literal	click_single	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry
 33eb48ff	literal	gameshape	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 33eba7bf	literal	sfh_gen_enter_late_pos_l	guess	openvice	hash32	3	method:file-name
+33ed7287	literal	door_pside_m	likely	namelists	hash32		method:name-list; zasd:11
 33eecac1	literal	scripted@story@int_plnsh@vehicle_recordings@int_plnsh_van_b3	confirmed	openvice	hash32,game:file-name	1	method:file-name
 33f03de2	literal	sn_47_fastfood_peewees_clerk_1	guess	openrage	hash32		list:openrage string
 33f0806d	literal	csc_eco_whint_respond2_l	guess	openvice	hash32	3	method:file-name
@@ -16947,6 +16954,7 @@ hash	kind	text	status	sources	evidence	uses	note
 39ce6a01	literal	ie_senvg_sal_intro_2_j	guess	openvice	hash32	2	method:file-name
 39cee7c4	literal	ie_atss_v1_ej_approach2_l	guess	openvice	hash32	2	method:file-name
 39cf156a	literal	ie_brjmp_declineresp_bud_j	guess	openvice	hash32	2	method:file-name
+39cf65d2	literal	door_pside_r2	likely	namelists	hash32		method:name-list; zasd:4
 39cf9194	literal	mny_hotel_drive_ready_bl	guess	openvice	hash32	2	method:file-name
 39d07d13	literal	ci_up_piano	confirmed	openvice,sparkiv	hash32,game:file-name	1	method:game-corpus
 39d16f60	type	Doors	confirmed	openvice,sparkiv	hash32:inverse,game:archives,game:file-name		method:joaat-inverse
@@ -18334,6 +18342,7 @@ hash	kind	text	status	sources	evidence	uses	note
 3e6f28db	literal	lo_gang_ptt_gun1h_pistol	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 3e6f5393	literal	com_sfh_fpf_winning	guess	openvice	hash32	3	method:file-name
 3e6f5680	literal	csc_stu_party/csc_stu_party_lobbyflee2	confirmed	openvice	hash32,game:file-name	4	method:file-name
+3e70c470	literal	door_dside_m1	likely	namelists	hash32		method:name-list; zasd:1
 3e70f209	literal	ie_ufos_v1_explain_start2	guess	openvice	hash32	2	method:file-name
 3e713f7e	literal	ie_stawc_ig3_chase1	guess	openvice	hash32	2	method:file-name
 3e71769a	literal	ci_up_hotpbph_out_adre_2	guess	openvice	hash32	6	method:file-name
@@ -19262,6 +19271,7 @@ hash	kind	text	status	sources	evidence	uses	note
 416d8b87	literal	ie_hauwh_jump_fail_j	guess	openvice	hash32	1	method:file-name
 416db0b6	literal	ie_haufw_v5_watch_fire_bj	guess	openvice	hash32	4	method:file-name
 416e9243	literal	scr_story0_coh_dt	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	25	method:game-corpus
+416feda7	literal	rudder2	likely	namelists	hash32		method:name-list; zasd:1
 417115fe	literal	ci_up_hcrbpr_v3_dr_expl_1	guess	openvice	hash32	6	method:file-name
 4172ceda	literal	bil_pick_walk_eye_lockers	guess	openvice	hash32	5	method:file-name
 41733f9e	literal	discoscs6_steal_kayak	guess	openvice	hash32	1	method:file-name
@@ -20584,6 +20594,7 @@ hash	kind	text	status	sources	evidence	uses	note
 45eb6f62	literal	css_surcrd_entertunnelalt	guess	openvice	hash32	4	method:file-name
 45ec9335	literal	ie_cnvst_eat_hotdog	guess	openvice	hash32	5	method:file-name
 45ed8a8d	literal	vrc_tmc_mx_fin_far	guess	openvice	hash32	1	method:file-name
+45edb022	literal	engine2	likely	namelists	hash32		method:name-list; zasd:1
 45ee1e84	literal	ie_csout_phonescroll_medic	guess	openvice	hash32	1	method:file-name
 45ef8b18	literal	css_mmgmp_no_car	guess	openvice	hash32	4	method:file-name
 45f14559	literal	csc_eco_final_dnf_fm_l	guess	openvice	hash32	2	method:file-name
@@ -21948,6 +21959,7 @@ hash	kind	text	status	sources	evidence	uses	note
 4a7f5a73	literal	scripted@open_world@compound@cmp_imprt@ig1_drugpickup@ig1_drugpickup	confirmed	openvice	hash32,game:file-name	1	method:file-name
 4a81c84f	literal	ho_par_keyco_bbq_rmnd_2	confirmed	openvice,sparkiv	hash32,game:archives,game:conversations,game:speech	3	method:game-corpus
 4a825ef1	literal	_style	guess	openrage	hash32		list:openrage field
+4a845bb0	literal	ik_landgear_strt_rr	likely	namelists	hash32		method:name-list; zasd:1
 4a85391b	literal	lampadati	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 4a862d4e	literal	cti_show_link_qstn_arm_nokeys_l	guess	openvice	hash32	2	method:file-name
 4a86d088	literal	discoverable_name_raccoon_rare_albino	confirmed	sparkiv	hash32,game:archives	4	method:game-corpus
@@ -24586,6 +24598,7 @@ hash	kind	text	status	sources	evidence	uses	note
 539c31fe	literal	ie_sepco_fight_ko_alan	guess	openvice	hash32	4	method:file-name
 539cbefe	literal	ptfr_chat_leavingclub_01a	guess	openvice	hash32	1	method:file-name
 539cbf01	literal	air_truck_2ndfl_cu3	guess	openvice	hash32	4	method:file-name
+539d4ead	literal	brake_f_mover	likely	namelists	hash32		method:name-list; zasd:7
 539e6fa2	literal	scriptlayout/clubvideo	confirmed	openvice	hash32,game:file-name	1	method:file-name
 539ef085	literal	cti_show_link_key_pickup_pfm_j	guess	openvice	hash32	2	method:file-name
 539f5f34	literal	cti_mech_stfc_def_r_2l	guess	openvice	hash32	2	method:file-name
@@ -26050,6 +26063,7 @@ hash	kind	text	status	sources	evidence	uses	note
 58779cb9	literal	ie_sexrb_get_down1_bl	guess	openvice	hash32	2	method:file-name
 58795130	literal	ci_up_frchat_talk_1	guess	openvice	hash32	3	method:file-name
 587a1739	literal	ie_tourp_v1_eq_sg_jimmy	guess	openvice	hash32	3	method:file-name
+587a7192	literal	mudguard_r_01_mtrbk_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 587a8309	literal	scripted@story@mny_kidnp@ig22_child_grabbed@mny_kidnp_ig22_child_grabbed	confirmed	openvice	hash32,game:file-name	2	method:file-name
 587a984f	literal	ie_beinf_ps_ilo_quit_re	guess	openvice	hash32	3	method:file-name
 587c14b2	literal	ie_vrge_intro_response_j	guess	openvice	hash32	2	method:file-name
@@ -26263,6 +26277,7 @@ hash	kind	text	status	sources	evidence	uses	note
 592988de	literal	css_surcrd_enterrampa	guess	openvice	hash32	4	method:file-name
 5929f3ef	literal	ie_brjmp/ie_brjmp_exit_bud_v2	confirmed	openvice	hash32,game:file-name	1	method:file-name
 592a314a	literal	ie_vrpo_ilo_final_neg_repl	guess	openvice	hash32	3	method:file-name
+592a3edb	literal	exhaust_midsec_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 592b6e56	literal	scripted@complex_character_strands@csc_eco_whale@ig3_drop_crystal@csc_eco_whale_ig3_drop_crystal	confirmed	openvice	hash32,game:file-name	1	method:file-name
 592c1e9a	literal	ring_01	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 592ca9fe	literal	ci_up_hotpbsl_leave2_bl	guess	openvice	hash32	1	method:file-name
@@ -26487,6 +26502,7 @@ hash	kind	text	status	sources	evidence	uses	note
 59e58567	literal	ws_desum_loiter_ad_c0_4b	guess	openvice	hash32	1	method:file-name
 59e77c35	literal	system.collections.generic.dictionary`2+keycollection+enumerator<inventoryitemguid, uint>	guess	openrage	hash32		list:openrage type; spelling:System.Collections.Generic.Dictionary`2+KeyCollection+Enumerator<InventoryItemGuid, uint>
 59e7925c	literal	acrsr_hub_gr_hazing_fm	guess	openvice	hash32	1	method:file-name
+59e798b2	literal	mudguard_f_01_mtrbk_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 59e8fd84	literal	ie_polcc_ending1	guess	openvice	hash32	2	method:file-name
 59e92d44	literal	ci_up_swapra_v2_provoke_r	guess	openvice	hash32	4	method:file-name
 59ea9cde	literal	scriptlayout/runawaycow_southroad	confirmed	openvice	hash32,game:file-name	1	method:file-name
@@ -26899,6 +26915,7 @@ hash	kind	text	status	sources	evidence	uses	note
 5b4dafa7	literal	css_farmcd_spray_yell_c	guess	openvice	hash32	3	method:file-name
 5b4f4811	literal	rob_drive_s4_bant1	guess	openvice	hash32	7	method:file-name
 5b4f6b68	literal	bison900_lummoxraces_preset1	likely	namelists,sparkiv	hash32	3	method:game-corpus
+5b4f7e0c	literal	light_cover_upr_lf	likely	namelists	hash32		method:name-list; zasd:2
 5b4ff946	literal	ie_qqadv_v1_intro_drunk	guess	openvice	hash32	5	method:file-name
 5b50e11d	literal	csc_trh_plane_wing	guess	openvice	hash32	2	method:file-name
 5b50f84e	literal	event_scoped	guess	openrage	hash32		list:openrage type; spelling:EVENT_SCOPED
@@ -30869,6 +30886,7 @@ hash	kind	text	status	sources	evidence	uses	note
 6871d0b4	literal	ban_final_drive_banter_0	guess	openvice	hash32	10	method:file-name
 6872dc81	literal	jason_injured	guess	openvice	hash32	3	method:file-name
 6873e5d8	literal	ie_cahld_give_gun20_b	guess	openvice	hash32	6	method:file-name
+687415de	literal	light_cover_upr_rf	likely	namelists	hash32		method:name-list; zasd:2
 687479fc	literal	css_miscv	confirmed	openvice,sparkiv	hash32,game:file-name	2	method:game-corpus
 6875eeb2	literal	compounds/finalchaptercarwash/loungegangmember2	guess	openrage	hash32		list:openrage string
 6876022f	literal	hangoutpartnertattoo_ky34	confirmed	openvice	hash32,game:file-name	1	method:file-name
@@ -32383,6 +32401,7 @@ hash	kind	text	status	sources	evidence	uses	note
 6d90e980	literal	mny_kidnp_gus_threat	guess	openvice	hash32	3	method:file-name
 6d911359	literal	ie_bkglf_player_weirdagg2	guess	openvice	hash32	23	method:file-name
 6d913fdf	literal	css_farmtr_youfirst_bj	guess	openvice	hash32	1	method:file-name
+6d9421e8	literal	prop_1	likely	namelists	hash32		method:name-list; zasd:1
 6d94af76	literal	coa_dog_intro_approach_bj	guess	openvice	hash32	4	method:file-name
 6d94d28f	literal	clb_scuff_question_levi	guess	openvice	hash32	4	method:file-name
 6d957fee	literal	destroy	confirmed	sparkiv	hash32,game:archives	3	method:game-corpus
@@ -32859,6 +32878,7 @@ hash	kind	text	status	sources	evidence	uses	note
 6f23ca63	literal	ie_stveh_v1_taze_bl	guess	openvice	hash32	2	method:file-name
 6f23de6f	literal	ci_up_mtlcrp_v1_tlk_vstr_j	guess	openvice	hash32	6	method:file-name
 6f25b2d2	literal	up_mlspm_loiter1	guess	openvice	hash32	2	method:file-name
+6f26c8a0	literal	door_pside_m1	likely	namelists	hash32		method:name-list; zasd:1
 6f280994	literal	sn_11_tyrones_flat_male_1	guess	openrage	hash32		list:openrage string
 6f29b8e4	literal	ie_nkdjn_v1_beatup_car	guess	openvice	hash32	4	method:file-name
 6f2a504f	literal	smoker	confirmed	sparkiv	hash32,game:archives	4	method:game-corpus
@@ -38092,6 +38112,7 @@ hash	kind	text	status	sources	evidence	uses	note
 80e477bf	literal	ban_carte_pnc3_provoke	guess	openvice	hash32	3	method:file-name
 80e52ff8	literal	ban_final_lobby_guard1_pos	guess	openvice	hash32	5	method:file-name
 80e530dc	literal	acrsr_hub_lc_un_veh_ee	guess	openvice	hash32	1	method:file-name
+80e56c1d	literal	door_pside_m2	likely	namelists	hash32		method:name-list; zasd:3
 80e58126	literal	dn_02b_vaultclub_reception_3	guess	openrage	hash32		list:openrage string
 80e987c8	literal	ie_sexrb_ilo_check5_taun_j	guess	openvice	hash32	2	method:file-name
 80e995ca	literal	register_vehicle	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry
@@ -38731,6 +38752,7 @@ hash	kind	text	status	sources	evidence	uses	note
 83130e52	literal	ci_up_sinkhol_prtnr_atrc_j	guess	openvice	hash32	4	method:file-name
 8313241b	literal	plaque	confirmed	sparkiv	hash32,game:archives	4	method:game-corpus
 8315cd26	literal	ie_htfsh_cg_truth1_alt_l	guess	openvice	hash32	2	method:file-name
+8316534f	literal	216cstreamer	confirmed	namelists	hash32,game:file-name		method:name-list; zasd:3
 831a21d5	literal	phoenix	likely	sparkiv	hash32,game:audio-metadata		method:rel-object-name
 831b5997	literal	clb_party_hustler_nice_time_bdds	guess	openvice	hash32	11	method:file-name
 831b9739	literal	int_priso_buddy_chase1	guess	openvice	hash32	1	method:file-name
@@ -38810,6 +38832,7 @@ hash	kind	text	status	sources	evidence	uses	note
 834e8547	literal	clb_evi_basement_elevator	guess	openvice	hash32	1	method:file-name
 83504c9c	literal	walk	confirmed	sparkiv	hash32,game:exe,game:archives	16	method:game-corpus
 835084a5	literal	discoverable_name_eel_spottedmoray	confirmed	sparkiv	hash32,game:archives	3	method:game-corpus
+8350eeb2	literal	fairing_01_mtrbk_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 83512166	literal	holding	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 83513130	literal	mtl_drive/mtl_drive_assist_room_entry	confirmed	openvice	hash32,game:file-name	4	method:file-name
 8351a48a	literal	ci_up_gholcof_taunt_l	guess	openvice	hash32	1	method:file-name
@@ -40122,6 +40145,7 @@ hash	kind	text	status	sources	evidence	uses	note
 87b42a74	literal	ban_rescu_slnt_atpos3_j	guess	openvice	hash32	1	method:file-name
 87b502f1	literal	scripted@story@mny_kidnp@ig5_buddy_hides_in_car@ig5_buddy_hides_in_car	confirmed	openvice	hash32,game:file-name	2	method:file-name
 87b7445b	literal	air_tail/air_tail_lucia_to_majestic	confirmed	openvice	hash32,game:file-name	3	method:file-name
+87b7d6fd	literal	door_dside_m2	likely	namelists	hash32		method:name-list; zasd:3
 87baab24	literal	compounds/koltbowlingalley/guard_4	guess	openrage	hash32		list:openrage string
 87bad0cf	literal	ho_par_dtowk_walk_too_far	guess	openvice	hash32	2	method:file-name
 87bbfbf8	literal	ie_htfsh_truth2_resp_alt	guess	openvice	hash32	1	method:file-name
@@ -40145,6 +40169,7 @@ hash	kind	text	status	sources	evidence	uses	note
 87d022ae	literal	cti_show_link_fight_pfm_j	guess	openvice	hash32	2	method:file-name
 87d04269	literal	general_optimization_coa_dog_getinheli	confirmed	openvice	hash32,game:file-name	3	method:file-name
 87d15178	literal	ie_bjj_player_mask	guess	openvice	hash32	6	method:file-name
+87d29d26	literal	wiper_arm_lr_mover	likely	namelists	hash32		method:name-list; zasd:26
 87d6c30d	literal	click_double	likely	sparkiv	hash32,game:audio-metadata		method:sound-set-entry
 87d79611	literal	start_cinematic_towers	confirmed	sparkiv	hash32,game:archives	3	method:game-corpus
 87d7bc0a	literal	ie_mugdt_ig5_boat_there4	guess	openvice	hash32	2	method:file-name
@@ -41307,6 +41332,7 @@ hash	kind	text	status	sources	evidence	uses	note
 8bb28ed3	literal	bil_pick_step_out2a	guess	openvice	hash32	9	method:file-name
 8bb37411	literal	css_miscl_coffin_ask_dead_l	guess	openvice	hash32	2	method:file-name
 8bb3e038	literal	puzzsubstn13_enterportal_j	guess	openvice	hash32	1	method:file-name
+8bb5d91e	literal	wiper_arm_rf_mover	likely	namelists	hash32		method:name-list; zasd:227
 8bb81760	literal	int_priso_lu_high_end_clothing	guess	openvice	hash32	4	method:file-name
 8bb97360	literal	rob_death_canal_l	guess	openvice	hash32	3	method:file-name
 8bb9fbd0	literal	system.collections.generic.ienumerable`1<system.collections.generic.keyvaluepair`2<system.type, system.type>>	guess	openrage	hash32		list:openrage type; spelling:System.Collections.Generic.IEnumerable`1<System.Collections.Generic.KeyValuePair`2<System.Type, System.Type>>
@@ -42456,6 +42482,7 @@ hash	kind	text	status	sources	evidence	uses	note
 8f912b26	literal	ie_copsc_s4s_c1_spot_ply	guess	openvice	hash32	3	method:file-name
 8f918b64	literal	ring_05	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 8f92a098	literal	up_bchbm_rant_3a	guess	openvice	hash32	5	method:file-name
+8f951f70	literal	wiper_blade_lr_mover	likely	namelists	hash32		method:name-list; zasd:24
 8f95bb90	literal	ci_up_hotwdpl_swimsuit_j	guess	openvice	hash32	1	method:file-name
 8f966a42	literal	ie_dump_given_drugs	guess	openvice	hash32	1	method:file-name
 8f99c777	literal	scr_ie_stalled_boat_fire_boat	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
@@ -44112,6 +44139,7 @@ hash	kind	text	status	sources	evidence	uses	note
 94ee4c5e	literal	ie_copsc_ptt_c2_sec_pov_rp	guess	openvice	hash32	4	method:file-name
 94ef5bb5	literal	air_beach_cops2	guess	openvice	hash32	3	method:file-name
 94f04aca	literal	csc_stu_stn06_inf2_slo_3	guess	openvice	hash32	3	method:file-name
+94f196b0	literal	cables_f_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 94f2a4ff	literal	flow_s000_css_miscl_fin1_l	guess	openvice	hash32	2	method:file-name
 94f3d6db	literal	up_fridrink_c_pee_front	guess	openvice	hash32	2	method:file-name
 94f43f94	literal	csc_mom_flip_digearly	guess	openvice	hash32	3	method:file-name
@@ -50874,6 +50902,7 @@ abe029ff	literal	ban_final_end_callout_fighter_l	guess	openvice	hash32	3	method:
 abe038d2	literal	ie_atmfn_ilo_defuse_j	guess	openvice	hash32	1	method:file-name
 abe30df4	literal	emergencyvehicledruglab	guess	openrage	hash32		list:openrage program
 abe503b9	literal	ban_carte_low_idle3	guess	openvice	hash32	2	method:file-name
+abe55274	literal	sunroof_f	likely	namelists	hash32		method:name-list; zasd:2
 abe6b113	literal	ci_up_piano_grf_crazy	guess	openvice	hash32	2	method:file-name
 abe85738	literal	microsmg	guess	openrage	hash32		list:openrage string; spelling:MicroSMG
 abe88feb	literal	ban_rescu_hous_rmd_stop_l	guess	openvice	hash32	1	method:file-name
@@ -51637,6 +51666,7 @@ ae5eb199	literal	stunned	confirmed	sparkiv	hash32,game:archives	1	method:game-co
 ae5f1960	literal	exconphotooplocation103	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 ae5f8b98	literal	system.collections.generic.dictionary`2+valuecollection<string, string>	guess	openrage	hash32		list:openrage type; spelling:System.Collections.Generic.Dictionary`2+ValueCollection<string, string>
 ae5fab88	literal	mny_kidnp_bike_slow_l	guess	openvice	hash32	9	method:file-name
+ae5fde56	literal	body_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 ae5fe8b5	literal	bil_house_coastguard_react	guess	openvice	hash32	3	method:file-name
 ae602a88	literal	ie_senvg_go_in_compound	guess	openvice	hash32	2	method:file-name
 ae6073ec	literal	ie_frwyc_v4_overtak1_lb	guess	openvice	hash32	2	method:file-name
@@ -52654,6 +52684,7 @@ b1b87b00	literal	convenience_lo_int1_02_sg13176	confirmed	openvice,sparkiv	hash3
 b1b915b8	literal	ie_brjmp_timeout_jump	guess	openvice	hash32	3	method:file-name
 b1ba7218	literal	ban_rescu_hous_scope_stopped_j	guess	openvice	hash32	1	method:file-name
 b1bac9ed	literal	blower_target_02	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
+b1bbcc4f	literal	headlight_hi_r	likely	namelists	hash32		method:name-list; zasd:1
 b1bf85c6	literal	ie_psmug_v1_react_d_l	guess	openvice	hash32	11	method:file-name
 b1bfd285	literal	ie_dcsha_v2_ilo_ed_cp_t_l	guess	openvice	hash32	5	method:file-name
 b1c16de1	literal	ci_up_gholrnt_plyr_wait_l	guess	openvice	hash32	1	method:file-name
@@ -53550,6 +53581,7 @@ b4b85c07	literal	ie_vrses_player_holsters	guess	openvice	hash32	6	method:file-na
 b4b91f82	literal	praised	confirmed	sparkiv	hash32,game:archives	1	method:game-corpus
 b4bcc212	literal	ie_atss_v1_leave_fail	guess	openvice	hash32	1	method:file-name
 b4bce62f	literal	ie_bjj_choke_struggle_early2	guess	openvice	hash32	3	method:file-name
+b4bd325b	literal	cables_r_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 b4be759a	literal	com_kbos_radr_calblimp	guess	openvice	hash32	3	method:file-name
 b4be9853	literal	ft_pgift_picked_flowers1	guess	openvice	hash32	3	method:file-name
 b4bed2a4	literal	mtl_drive_wh_leave_vicki	guess	openvice	hash32	3	method:file-name
@@ -57222,6 +57254,7 @@ c10c2ec8	literal	collewpctc_ig1_attract3	guess	openvice	hash32	2	method:file-nam
 c10cc146	literal	puzzbwpbau	confirmed	openvice,sparkiv	hash32,game:file-name	3	method:game-corpus
 c10cf917	literal	rob_boat_metrohype	guess	openvice	hash32	3	method:file-name
 c10d3b77	literal	ie_sepco_rightbar_negresp	guess	openvice	hash32	7	method:file-name
+c10d8261	literal	exhaust_01_mtrbk_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 c10dc0e0	literal	customentity19_2083	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 c10dd787	literal	ie_cjai_arrived1_j	guess	openvice	hash32	1	method:file-name
 c10ea519	literal	com_dlr_miss_ig8_intim2	guess	openvice	hash32	4	method:file-name
@@ -60812,6 +60845,7 @@ cd3cab04	literal	css_miscl_coffin_photo_j	guess	openvice	hash32	4	method:file-na
 cd3f4cf3	literal	csc_stu_intro_debris_bj	guess	openvice	hash32	5	method:file-name
 cd401787	literal	ie_sepco_law_foot_start_2	guess	openvice	hash32	5	method:file-name
 cd4058cd	literal	eco_ped_female_01	confirmed	openvice	hash32,game:file-name	2	method:file-name
+cd4114de	literal	handbrake_mover	likely	namelists	hash32		method:name-list; zasd:1
 cd41335b	literal	ufoseeker_mtn	confirmed	openvice	hash32,game:file-name	1	method:file-name
 cd41efd4	literal	weaponspec_melee_spade_02a	likely	sparkiv	hash32	4	method:game-corpus
 cd4220fe	literal	ie_polcc_escort_target5	guess	openvice	hash32	3	method:file-name
@@ -67348,6 +67382,7 @@ e35984a5	literal	css_rmdppk_free_drm_react	guess	openvice	hash32	3	method:file-n
 e35a558d	literal	ban_pkbmb_reckless_drive_l	guess	openvice	hash32	3	method:file-name
 e35ad451	literal	prf_johdj01_call_gise	guess	openvice	hash32	1	method:file-name
 e35b0795	literal	rob_boat_getaway_start	guess	openvice	hash32	3	method:file-name
+e35b109a	literal	mudguard_f_enginerev	likely	namelists	hash32		method:name-list; zasd:1
 e35c2fcd	literal	mode666extraction	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
 e35c973f	literal	acrsr_hub_lc_s_ask_race_l	guess	openvice	hash32	4	method:file-name
 e35cafd5	literal	air_final_drive_air_bant_1	guess	openvice	hash32	6	method:file-name
@@ -68019,6 +68054,7 @@ e5820ab2	literal	scriptlayout/watercraftdog_indiankey	confirmed	openvice	hash32,
 e582f0d9	literal	con_show_l_ex_wel_veh_thr_fcs	guess	openvice	hash32	3	method:file-name
 e584138e	literal	air_drone_living_s	guess	openvice	hash32	5	method:file-name
 e584f4fd	literal	interiorvsinterior	confirmed	sparkiv	hash32,game:archives	5	method:game-corpus
+e585bae9	literal	rotor_main_swash	likely	namelists	hash32		method:name-list; zasd:9
 e58701d3	literal	ie_qqclb_v5_flirt_2	guess	openvice	hash32	10	method:file-name
 e5874548	literal	dtmku_s4_dark_explore4	guess	openvice	hash32	4	method:file-name
 e5883017	literal	con_deal_sell_shrooms	guess	openvice	hash32	1	method:file-name
@@ -69645,6 +69681,7 @@ eaea2629	literal	ie_couch_not_seen_taunt_l	guess	openvice	hash32	1	method:file-n
 eaeb55ea	literal	csc_srs_bybst_fight_j	guess	openvice	hash32	3	method:file-name
 eaebbe1a	literal	ie_hauwh_partner_call4_j	guess	openvice	hash32	1	method:file-name
 eaed7c98	literal	com_mech_intr_veh_2_wait_1	guess	openvice	hash32	3	method:file-name
+eaeecb7b	literal	wiper_blade_lf_mover	likely	namelists	hash32		method:name-list; zasd:232
 eaefe49f	literal	bil_fun_bootle_j_count1	guess	openvice	hash32	5	method:file-name
 eaeff3ef	literal	ie_vnldr_criminalsgarage	confirmed	openvice	hash32,game:file-name	3	method:file-name
 eaf07f3f	literal	ie_htfsh_truth_resp_alt	guess	openvice	hash32	1	method:file-name
@@ -74611,6 +74648,7 @@ fbd9e1f2	literal	ie_frwyc_v3_talk2p_resp	guess	openvice	hash32	2	method:file-nam
 fbda179f	literal	incorrect	confirmed	sparkiv	hash32,game:exe,game:archives	3	method:game-corpus
 fbda6a7a	literal	css_farmcd_crash_yell	guess	openvice	hash32	2	method:file-name
 fbdb81d1	literal	ie_panch_win_ilo_taunt_l	guess	openvice	hash32	2	method:file-name
+fbdba1a6	literal	wiper_arm_lf_mover	likely	namelists	hash32		method:name-list; zasd:241
 fbdca99b	literal	ci_up_swapra_v2_talk_3_j	guess	openvice	hash32	1	method:file-name
 fbdda5c5	literal	scripted@simple_character_strands@css_ufoara@ig2_carry_alien_loco@css_ufoara_ig2_carry_alien_loco	confirmed	openvice	hash32,game:file-name	1	method:file-name
 fbdfa05b	literal	link_3_ik	confirmed	sparkiv	hash32,game:archives	2	method:game-corpus
@@ -75807,6 +75845,7 @@ ffef16cd	literal	ptfr_chat_jealous_01	guess	openvice	hash32	1	method:file-name
 fff22549	literal	air_tail/air_tail_tour_2	confirmed	openvice	hash32,game:file-name	5	method:file-name
 fff51a93	literal	coa_ship_atb_getout_start	guess	openvice	hash32	3	method:file-name
 fff58ec2	literal	ex_discowdc_m_00	confirmed	openvice,sparkiv	hash32,game:archives,game:file-name	1	method:game-corpus
+fff6ce26	literal	ik_landgear_strt_lr	likely	namelists	hash32		method:name-list; zasd:1
 fff709cb	literal	css_farmcw_bikechase_a2	guess	openvice	hash32	2	method:file-name
 fff7e7a4	literal	motionstate_run	guess	openrage	hash32		list:openrage string; spelling:MotionState_Run
 fffa3018	literal	ie_capan_v2_shootswildly	guess	openvice	hash32	4	method:file-name

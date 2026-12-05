@@ -68,7 +68,7 @@ The tables are split by top-level archive, and further by archive path, so that 
 | `status`, `sources` | see above |
 | `evidence` | `hash32`, the `game:*` tags as for files, and `game:file-name` (the text is a verified file name) |
 | `uses` | how often the constant occurs in the story scripts (literals) |
-| `note` | `method:` how it was found; `earlier marked sure` = an older list called it sure, but no game string backs it up |
+| `note` | `method:` how it was found (`name-list` = taken from a source's identifier list); `earlier marked sure` = an older list called it sure, but no game string backs it up; `zasd:N` = the hash occurs N times in the anim script data (`.zasd`, bone names of vehicle parts) |
 
 ## audio.tsv
 
