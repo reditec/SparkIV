@@ -3540,7 +3540,9 @@ namespace RageLib.GtaVI.Scripting
         {
           int close = ParseSwitch(lines, i + 1, out var arms);
           if (close < 0) continue;
-          if (arms.Any(a => a.Body.Count == 1 && a.Body[0].StartsWith("goto L_", StringComparison.Ordinal))) continue;
+          // (since 2026-12-05 the second round of the jump passes runs after this and drops blocks left unreachable,
+          // so arms that only jump may go as well)
+          if (NoSecondGotoRound && arms.Any(a => a.Body.Count == 1 && a.Body[0].StartsWith("goto L_", StringComparison.Ordinal))) continue;
           SwitchArm? pick = null, def = null;
           int hits = 0;
           foreach (var a in arms)
@@ -3565,8 +3567,15 @@ namespace RageLib.GtaVI.Scripting
             bool inner = false;
             for (int q = 0; q < pick.Body.Count - 1 && !inner; q++)
               if (IsSwitchBreak(pick.Body, q)) inner = true;
-            if (inner) continue;
-            body.AddRange(pick.Body.Take(pick.Body.Count - (last == "break;" ? 1 : 0)));
+            var taken = pick.Body.Take(pick.Body.Count - (last == "break;" ? 1 : 0)).ToList();
+            if (inner)
+            {
+              // guards "if (c) break;" at the arm's top level: the rest of the arm goes into "if (!c) { ... }"
+              var nested = NoSecondGotoRound ? null : GuardsToIfs(taken);
+              if (nested == null) continue;
+              taken = nested;
+            }
+            body.AddRange(taken);
           }
           lines.RemoveRange(i + 1, close - i);
           lines.InsertRange(i + 1, body.Select(b => b.Length == 0 ? "" : ind + b));
@@ -3607,7 +3616,36 @@ namespace RageLib.GtaVI.Scripting
       }
     }
 
-    private static readonly bool NoThreadConsts = Environment.GetEnvironmentVariable("SPARKIV_NO_THREAD_CONSTS") == "1";
+    /// <summary>
+    /// Statements of a switch arm (without its last break) whose only other ways out are guards "if (c) break;" at
+    /// the top level: each guard takes the rest into "if (!c) { ... }". Null if a break stands anywhere else (in a
+    /// block, an else, a longer if).
+    /// </summary>
+    private static List<string>? GuardsToIfs(List<string> body)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      for (int q = 0; q < body.Count; q++)
+      {
+        if (!IsSwitchBreak(body, q)) continue;
+        if (Ind(body[q]) != 0) return null;
+        var sp = SplitIf(body[q].Trim());
+        if (sp == null || sp.Value.rest != "break;") return null;
+        var rest = GuardsToIfs(body.GetRange(q + 1, body.Count - q - 1));
+        if (rest == null) return null;
+        var o = body.GetRange(0, q);
+        // nothing after the guard: the test only decided to do nothing (unless it calls something)
+        if (rest.Count == 0) return sp.Value.cond.Contains('(') ? null : o;
+        string nc = NotText(sp.Value.cond);
+        o.Add("if (" + nc + ")");
+        o.Add("{");
+        o.AddRange(rest.Select(x => x.Length == 0 ? "" : "    " + x));
+        o.Add("}");
+        return o;
+      }
+      return body;
+    }
+
+    private static readonly bool NoThreadConsts =Environment.GetEnvironmentVariable("SPARKIV_NO_THREAD_CONSTS") == "1";
     private static readonly bool NoEarlyExits = Environment.GetEnvironmentVariable("SPARKIV_NO_EARLY_EXITS") == "1";
     private static readonly System.Text.RegularExpressions.Regex RepeatedZero =
       new System.Text.RegularExpressions.Regex(@"^\s*(local|tmp|s)\d+ = \{\};$");
