@@ -1325,6 +1325,11 @@ namespace RageLib.GtaVI.Scripting
         if (!lines[i].Contains("memset(&")) continue;
         lines[i] = MemsetZero.Replace(lines[i], "$1$2 = {};");
       }
+      // the same statement at the end of every branch: once after the chain (then the merged choices it leaves)
+      if (!NoReadability && !NoCommonTails && ForEachFunctionAny(lines, CommonBranchTails) && !NoChoicePasses)
+        for (int round = 0; round < 8 && AssignChoices(lines); round++) { }
+      // stack values nobody reads
+      if (!NoReadability && !NoCommonTails) ForEachFunction(lines, DeadStackTemps);
       // constant tests, empty then-blocks, copies nobody reads
       if (!NoReadability)
         ForEachFunction(lines, f =>
@@ -3401,6 +3406,16 @@ namespace RageLib.GtaVI.Scripting
     private static void NameLocals(List<string> lines) => ForEachFunction(lines, NameLocalsIn);
 
     /// <summary>Runs <paramref name="pass"/> on each function of the text ("// name @ offset" headers) on its own.</summary>
+    /// <summary><see cref="ForEachFunction"/> for a pass that says whether it changed anything.</summary>
+    private static bool ForEachFunctionAny(List<string> lines, Func<List<string>, bool> pass)
+    {
+      bool any = false;
+      ForEachFunction(lines, f => { if (pass(f)) any = true; });
+      return any;
+    }
+
+    private static readonly bool NoCommonTails = Environment.GetEnvironmentVariable("SPARKIV_NO_COMMON_TAILS") == "1";
+
     private static void ForEachFunction(List<string> lines, Action<List<string>> pass)
     {
       var starts = new List<int>();
@@ -3418,6 +3433,96 @@ namespace RageLib.GtaVI.Scripting
       }
       lines.Clear();
       lines.AddRange(result);
+    }
+
+    /// <summary>
+    /// The same statement at the end of every branch of a complete if / else if / else chain runs after the chain:
+    ///   if (a) { A; s0 = x; } else if (b) { s0 = x; } else { C; s0 = x; }
+    ///   ->  if (a) { A; } else if (!b) { C; }  s0 = x;
+    /// Only plain statements (no jumps, no control flow), only with a final else (one branch always runs). A branch
+    /// left empty: the final else goes, the one before a final else turns its test round, the first is left to
+    /// EmptyThen; other empty branches, or a chain that would go away while a test calls something, stay as they are.
+    /// Returns true if anything changed.
+    /// </summary>
+    private static bool CommonBranchTails(List<string> lines)
+    {
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      bool changed = false;
+      for (int k = 0; k + 1 < lines.Count; k++)
+      {
+        string t = lines[k].TrimStart();
+        if (!t.StartsWith("if (", StringComparison.Ordinal) || !t.EndsWith(")", StringComparison.Ordinal)) continue;
+        if (k > 0 && lines[k - 1].Trim() == "else") continue;
+        int ind = Ind(lines[k]);
+        // the chain: (head line, body lines) per branch
+        var heads = new List<string>(); var bodies = new List<List<string>>();
+        int j = k, end = -1;
+        bool hasElse = false;
+        while (true)
+        {
+          if (j + 1 >= lines.Count || lines[j + 1].Trim() != "{" || Ind(lines[j + 1]) != ind) break;
+          int c = j + 2;
+          while (c < lines.Count && !(lines[c].Trim().Length > 0 && Ind(lines[c]) <= ind)) c++;
+          if (c >= lines.Count || lines[c].Trim() != "}" || Ind(lines[c]) != ind) break;
+          heads.Add(lines[j].TrimStart());
+          bodies.Add(lines.GetRange(j + 2, c - j - 2));
+          int nx = c + 1;
+          if (nx < lines.Count && Ind(lines[nx]) == ind && IsElse(lines[nx]))
+          {
+            if (hasElse) break;
+            if (lines[nx].Trim() == "else") hasElse = true;
+            j = nx;
+            continue;
+          }
+          end = c + 1;
+          break;
+        }
+        if (end < 0 || !hasElse || heads.Count < 2 || heads[^1] != "else") continue;
+        // common trailing statements (at the branch's own depth)
+        var tail = new List<string>();
+        while (bodies.All(b => b.Count > 0))
+        {
+          string last = bodies[0][^1];
+          if (Ind(last) != ind + 4 || !IsPlainStatement(last.Trim()) || last.Contains("// unreachable", StringComparison.Ordinal)) break;
+          if (!bodies.All(b => b[^1] == last)) break;
+          tail.Insert(0, last.Substring(ind + 4));
+          foreach (var b in bodies) b.RemoveAt(b.Count - 1);
+        }
+        if (tail.Count == 0) continue;
+        // empty branches: last else goes; the one before it turns round (else if (b) { } else { C } -> else if (!b) { C })
+        var hs = new List<string>(heads); var bs = bodies.Select(b => b.ToList()).ToList();
+        if (bs[^1].Count == 0) { hs.RemoveAt(hs.Count - 1); bs.RemoveAt(bs.Count - 1); }
+        else if (hs.Count >= 3 && bs[^2].Count == 0 && hs[^2].StartsWith("else if (", StringComparison.Ordinal))
+        {
+          var sp = SplitIf(hs[^2].Substring(5));
+          if (sp == null || sp.Value.rest.Length > 0) continue;
+          hs[^2] = "else if (" + Negate(sp.Value.cond) + ")";
+          bs[^2] = bs[^1];
+          hs.RemoveAt(hs.Count - 1); bs.RemoveAt(bs.Count - 1);
+        }
+        bool allEmpty = bs.All(b => b.Count == 0);
+        if (allEmpty && hs.Any(h => h.Contains('(') && h.IndexOf('(', h.IndexOf('(') + 1) >= 0 || h.Contains("++") || h.Contains("--"))) continue;
+        // empty branches in the middle (or a first one that EmptyThen cannot take): leave the chain
+        bool middleEmpty = false;
+        for (int q = 1; q < bs.Count; q++) if (bs[q].Count == 0) middleEmpty = true;
+        if (middleEmpty) continue;
+        string pad = new string(' ', ind);
+        var outL = new List<string>();
+        if (!allEmpty)
+          for (int q = 0; q < hs.Count; q++)
+          {
+            outL.Add(pad + hs[q]);
+            outL.Add(pad + "{");
+            outL.AddRange(bs[q]);
+            outL.Add(pad + "}");
+          }
+        outL.AddRange(tail.Select(x => pad + x));
+        lines.RemoveRange(k, end - k);
+        lines.InsertRange(k, outL);
+        changed = true;
+        k = Math.Max(-1, k - 1);
+      }
+      return changed;
     }
 
     /// <summary>
@@ -3901,6 +4006,62 @@ namespace RageLib.GtaVI.Scripting
         if (covered.Contains(int.Parse(v.Substring(5), CultureInfo.InvariantCulture))) continue;
         if (System.Text.RegularExpressions.Regex.Matches(all, @"\b" + v + @"\b").Count != 1) continue;
         lines.RemoveAt(i);
+      }
+    }
+
+    /// <summary>
+    /// Stack values that are written and never read (s1 = local8; at the end of a function: a value the code left on
+    /// the stack): every "sN = E;" goes when E calls nothing; "sN = f(...);" stays as the call. A stack value has no
+    /// address, so nothing else can read it; one named in any other way ("&amp;sN", "sN[2]", a read) stays.
+    /// </summary>
+    private static void DeadStackTemps(List<string> lines)
+    {
+      string all = string.Join("\n", lines);
+      var names = new HashSet<string>();
+      foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(all, @"\bs\d+\b")) names.Add(m.Value);
+      foreach (var v in names)
+      {
+        var defRe = new System.Text.RegularExpressions.Regex(@"^(\s*)" + v + @" = (.+);$");
+        int total = System.Text.RegularExpressions.Regex.Matches(all, @"\b" + v + @"\b").Count;
+        var defs = new List<int>();
+        for (int i = 0; i < lines.Count; i++) if (defRe.IsMatch(lines[i])) defs.Add(i);
+        if (defs.Count == 0 || defs.Count != total) continue;   // read somewhere (or named in its own value)
+        bool ok = true;
+        var repl = new Dictionary<int, string?>();
+        foreach (int i in defs)
+        {
+          var m = defRe.Match(lines[i]);
+          string e = m.Groups[2].Value;
+          if (System.Text.RegularExpressions.Regex.IsMatch(e, @"\b" + v + @"\b")) { ok = false; break; }
+          bool pure = !e.Contains('(') && !e.Contains("++") && !e.Contains("--") && !e.Contains(" = ");
+          if (pure) { repl[i] = null; continue; }
+          // a single call: keep it as a statement
+          if (System.Text.RegularExpressions.Regex.IsMatch(e, @"^[A-Za-z_][\w.:]*(?:->[\w:]+)*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)$") && !e.Contains(" ? "))
+          { repl[i] = m.Groups[1].Value + e + ";"; continue; }
+          ok = false; break;
+        }
+        if (!ok) continue;
+        foreach (var kv in repl.OrderByDescending(x => x.Key))
+        {
+          if (kv.Value == null) lines.RemoveAt(kv.Key); else lines[kv.Key] = kv.Value;
+        }
+        all = string.Join("\n", lines);
+      }
+      // blocks that lost their only statement: "else { }" goes, and so does "if (c) { }" without an else when c calls
+      // nothing (an empty then-part with an else is EmptyThen's)
+      static int Ind(string l) => l.Length - l.TrimStart().Length;
+      for (int i = lines.Count - 3; i >= 0; i--)
+      {
+        if (lines[i + 1].Trim() != "{" || lines[i + 2].Trim() != "}" || Ind(lines[i + 1]) != Ind(lines[i]) || Ind(lines[i + 2]) != Ind(lines[i])) continue;
+        string t = lines[i].Trim();
+        bool elseFollows = i + 3 < lines.Count && Ind(lines[i + 3]) == Ind(lines[i]) && IsElse(lines[i + 3]);
+        if (t == "else") { lines.RemoveRange(i, 3); continue; }
+        if (t.StartsWith("if (", StringComparison.Ordinal) && !elseFollows && (i == 0 || lines[i - 1].Trim() != "else"))
+        {
+          var sp = SplitIf(t);
+          if (sp == null || sp.Value.rest.Length > 0 || sp.Value.cond.Contains('(') || sp.Value.cond.Contains("++") || sp.Value.cond.Contains("--")) continue;
+          lines.RemoveRange(i, 3);
+        }
       }
     }
 
