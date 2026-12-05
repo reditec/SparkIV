@@ -66,6 +66,7 @@ namespace SparkIV.WinUI
     {
       _gameFolder = gameFolder;
       InitializeComponent();
+      QuickClose.Attach(this);
 
       Title = "Set up Red Dead Redemption 2 - SparkIV";
       ExtendsContentIntoTitleBar = true;

@@ -55,6 +55,7 @@ namespace SparkIV.WinUI
     {
       InitializeComponent();
       ErrorReporting.Track(this);
+      QuickClose.Attach(this);
 
       ExtendsContentIntoTitleBar = true;
       SetTitleBar(AppTitleBar);

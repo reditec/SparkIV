@@ -47,6 +47,7 @@ namespace SparkIV.WinUI
     private GameChooserWindow(string? path, bool optional)
     {
       InitializeComponent();
+      QuickClose.Attach(this);
 
       Title = "Select game - SparkIV";
       TitleText.Text = "Select game";

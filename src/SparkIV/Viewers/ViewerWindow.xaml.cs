@@ -45,6 +45,7 @@ namespace SparkIV.WinUI.Viewers
       _viewer = viewer;
       _replaceOf = replaceOf;
       Services.ErrorReporting.Track(this);
+      Services.QuickClose.Attach(this);
 
       Title = file.Name + " - SparkIV";
       TitleText.Text = file.Name;

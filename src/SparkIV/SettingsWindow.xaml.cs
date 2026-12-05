@@ -35,6 +35,7 @@ namespace SparkIV.WinUI
     public SettingsWindow()
     {
       InitializeComponent();
+      QuickClose.Attach(this);
 
       Title = "Settings - SparkIV";
       ExtendsContentIntoTitleBar = true;
