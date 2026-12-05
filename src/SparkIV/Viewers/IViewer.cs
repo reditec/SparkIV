@@ -120,6 +120,10 @@ namespace SparkIV.WinUI.Viewers
       var animScriptData = new GtaVIAnimScriptDataViewer();
       ByExtension[".zasd"] = animScriptData;
       ByExtension[".pasd"] = animScriptData;
+      // GTA VI's binary metadata in the table form ("PSIN metadata"): parsed-data files as an XML tree, others as a summary.
+      var gtaviMetadata = new GtaVIMetadataViewer();
+      ByExtension[".zmt"] = gtaviMetadata;
+      ByExtension[".pmt"] = gtaviMetadata;
       // Audio banks of every game: GTA IV's .ivaud, GTA VI's .awc (members whose first bytes are "ADAT").
       var audio = new AudioViewer();
       ByExtension[".ivaud"] = audio;
