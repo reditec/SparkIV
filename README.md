@@ -57,6 +57,27 @@ Download `reditec.SparkIV-win-Setup.exe` from the [releases](https://github.com/
 
    or open `SparkIV.sln` in Visual Studio and run the `SparkIV` project (x64).
 
+## GTA VI scripts on the command line
+
+`ScruffVI` runs the script viewer's decompiler and disassembler without the app. It is built with the solution, to `src\ScruffVI\bin\x64\Release\ScruffVI.exe`.
+
+```
+ScruffVI <command> <script or folder>... [--exe <file>] [--libs <dir>] [-o <path>] [--type <id>]
+```
+
+| Command | Output |
+|---|---|
+| `decompile` | pseudo-code (`.c`) |
+| `disasm` | disassembly (`.txt`) |
+| `natives` | the natives a script calls, with counts |
+| `summary` | header, sizes and imports |
+| `types` | the type table: classes, interfaces, vtable slots and method names. `--type 7EA3` shows one type, also when it belongs to an imported library. |
+
+- `--exe` is the game executable (`game_scarlett_master.exe`, or `eboot.bin` for the PlayStation 5). Without it, `RPF9_EXE` is used.
+- A script is a `.zscript` or `.pscript` resource, or its bare system block as other tools extract it (`.#script`). A folder means every script in it.
+- Imported libraries (`shared`, `Native`, `scriptbase`, …) are looked up in `--libs`, or else in the script's folder.
+- With one script and no `-o`, the text goes to standard output. With several, `-o` names a folder and each script gets its own file.
+
 ## History and credits
 
 - **aru** (Arushan) wrote SparkIV and RageLib in 2008–2009.
