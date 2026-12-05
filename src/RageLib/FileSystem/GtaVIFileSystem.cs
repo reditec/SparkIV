@@ -95,6 +95,36 @@ namespace RageLib.FileSystem
       catch (UnauthorizedAccessException) { return false; }
     }
 
+    /// <summary>
+    /// Does in advance what the first archive of a game folder waits for: reads the cipher from the executable,
+    /// loads the name dictionary, and names the audio banks (by reading audio.rpf the way opening it does). Meant
+    /// to run in the background as soon as the folder is shown; an archive opened meanwhile waits for the part it
+    /// needs instead of doing it twice. Does nothing without a GTA VI executable in <paramref name="gameFolder"/>;
+    /// errors are left for opening an archive to report.
+    /// </summary>
+    public static void Prepare(string gameFolder)
+    {
+      string exe = GameExecutable(gameFolder);
+      if (exe == null) return;
+      try
+      {
+        string audio = Path.Combine(gameFolder, "audio.rpf");
+        if (System.IO.File.Exists(audio))
+        {
+          new GtaVIFileSystem().Open(audio);
+        }
+        else
+        {
+          GetCipher(exe);
+          EnsureNames(exe);
+        }
+      }
+      catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or EndOfStreamException or ArgumentException)
+      {
+        // Opening an archive reports what is wrong.
+      }
+    }
+
     public override void Open(string filename)
     {
       using var fs = System.IO.File.OpenRead(filename);
@@ -148,11 +178,18 @@ namespace RageLib.FileSystem
     {
       string exe = _cipherExe;
       if (exe == null) return;
+      // Held while the lists are read: an audio archive opened meanwhile (Prepare reads them in the background)
+      // waits for the names instead of showing its banks unnamed.
       lock (WaveBanksLock)
       {
         if (string.Equals(_waveBanksExe, exe, StringComparison.OrdinalIgnoreCase)) return;
         _waveBanksExe = exe;
+        ReadWaveBankNames(exe);
       }
+    }
+
+    private void ReadWaveBankNames(string exe)
+    {
       try
       {
         var keys = RageLib.GtaVI.Audio.WaveBankNames.KeysFrom(exe);

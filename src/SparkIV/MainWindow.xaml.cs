@@ -164,6 +164,12 @@ namespace SparkIV.WinUI
         // Models find their textures through the game's .ide files and shared dictionaries.
         Games.SetCurrent(install);
         ShowVolume(volume, gameName + "  \u00B7  " + install.Folder);
+        if (install.Game == Games.GtaVI)
+        {
+          // What the first archive would wait for (the cipher, the names), done while the folder is looked at.
+          string folder = install.Folder;
+          _ = Task.Run(() => RageLib.FileSystem.GtaVIFileSystem.Prepare(folder));
+        }
         if (install.Game != Games.Rdr2)
         {
           _ = IndexCutsceneScriptsAsync(install);
