@@ -79,6 +79,9 @@
   .t { white-space: pre; padding: 0 10px; }
   body.wrap .t { white-space: pre-wrap; overflow-wrap: anywhere; flex: 1; min-width: 0; }
   ::selection { background: var(--sel); }
+  /* The other places of the selected text, in the colours of Visual Studio Code's selection highlight */
+  ::highlight(occ) { background-color: rgba(173, 214, 255, 0.15); }
+  body.light ::highlight(occ) { background-color: rgba(173, 214, 255, 0.5); }
 
   /* Highlighting, in the colours of Visual Studio Code's Dark+ and Light+ themes */
   .kw { color: #569cd6; } .cf { color: #c586c0; } .fn { color: #dcdcaa; } .na { color: #4ec9b0; }
@@ -268,6 +271,7 @@
     lineElements = Array.from(doc.getElementsByClassName("l"));
     getSelection().removeAllRanges();
     window.scrollTo(0, 0);
+    clearOccurrences();
     report();
   }
 
@@ -341,7 +345,7 @@
     }
   }
 
-  function toggleFold(i) { folded.has(i) ? unfold(i) : fold(i); }
+  function toggleFold(i) { folded.has(i) ? unfold(i) : fold(i); schedulePaint(); }
 
   /** Folds or unfolds every block. */
   function foldAll(on) {
@@ -350,6 +354,7 @@
     } else {
       for (const i of Array.from(folded).sort((a, b) => a - b)) unfold(i);
     }
+    schedulePaint();
   }
 
   // The fold box reacts to the mouse without moving the caret.
@@ -374,6 +379,7 @@
     window.scrollTo(0, window.scrollY);
     el.classList.add("flash");
     setTimeout(() => el.classList.remove("flash"), 700);
+    schedulePaint();
   }
 
   function setWrap(on) { document.body.classList.toggle("wrap", on); }
@@ -486,6 +492,127 @@
     });
   }
   document.addEventListener("selectionchange", report);
+
+  // --- The other places of the selected text, lightly highlighted (like Visual Studio Code) ---
+  // Text selected within one line: every other place it occurs gets a light background, whole words only when the
+  // selection is a whole word. Only the places near the visible part are painted (CSS highlights over the
+  // existing text, no change to the lines); scrolling and folding paint the new ones.
+
+  const OCC_MAX_LENGTH = 200;   // longer selections are not looked for
+  const OCC_MARGIN = 200;       // lines above and below the visible part that are painted too
+  const OCC_MAX_PAINTED = 4000; // ranges painted at most at once
+  const occSupported = typeof CSS !== "undefined" && CSS.highlights && typeof Highlight === "function";
+  let occText = null;           // the text looked for
+  let occWord = false;          // whether only whole words count
+  let occHits = [];             // its places: line, column, line, column, ... in text order
+  let occPending = false;
+  let occRetried = false;       // painted once from an estimate, waiting for the lines to be laid out
+
+  function clearOccurrences() {
+    occText = null;
+    occHits = [];
+    if (occSupported) CSS.highlights.delete("occ");
+  }
+
+  const isWordChar = ch => ch !== undefined && /\w/.test(ch);
+
+  // The selected text if it lies within one line and isn't only spaces, with whether it is a whole word there.
+  function selectionToLookFor() {
+    const r = selectedRange();
+    if (!r || r.a.i !== r.b.i || r.b.c <= r.a.c) return null;
+    const line = lines[r.a.i];
+    const text = line.substring(r.a.c, r.b.c);
+    if (!text.trim() || text.length > OCC_MAX_LENGTH) return null;
+    const word = /^\w+$/.test(text) && !isWordChar(line[r.a.c - 1]) && !isWordChar(line[r.b.c]);
+    return { text: text, word: word };
+  }
+
+  function findOccurrences(text, word) {
+    const hits = [];
+    for (let i = 0; i < lines.length; i++) {
+      const s = lines[i];
+      for (let at = s.indexOf(text); at >= 0; at = s.indexOf(text, at + text.length)) {
+        if (!word || (!isWordChar(s[at - 1]) && !isWordChar(s[at + text.length]))) hits.push(i, at);
+      }
+    }
+    return hits;
+  }
+
+  // The line at a height of the window (the gutter is at its left edge), or null between lines.
+  function lineAtY(y) {
+    const el = document.elementFromPoint(2, y);
+    const l = el && el.closest ? el.closest(".l") : null;
+    return l ? indexOf(l) : null;
+  }
+
+  // A DOM range over characters [c, c + length) of line i, whose text may be split into highlighting spans.
+  function rangeIn(i, c, length) {
+    const walker = document.createTreeWalker(lineElements[i].lastChild, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let pos = 0, started = false;
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const len = node.nodeValue.length;
+      if (!started && c < pos + len) { range.setStart(node, c - pos); started = true; }
+      if (started && c + length <= pos + len) { range.setEnd(node, c + length - pos); return range; }
+      pos += len;
+    }
+    return null;
+  }
+
+  function paintOccurrences() {
+    occPending = false;
+    if (!occSupported) return;
+    if (occHits.length < 4) { CSS.highlights.delete("occ"); return; }  // the selection is its only place
+    let top = lineAtY(8), bottom = lineAtY(window.innerHeight - 8);
+    if (top === null || bottom === null) {
+      // Right after a big jump the lines there may not be laid out yet: estimate from the scroll position (folded
+      // lines make it a little off, the margin covers that) and look again in the next frame.
+      const first = Math.floor(window.scrollY / LINE_HEIGHT);
+      if (top === null) top = first;
+      if (bottom === null) bottom = first + Math.ceil(window.innerHeight / LINE_HEIGHT);
+      if (!occRetried) { occRetried = true; schedulePaint(); }
+    } else {
+      occRetried = false;
+    }
+    const from = Math.max(0, Math.min(lines.length - 1, top) - OCC_MARGIN);
+    const to = Math.min(lines.length - 1, bottom + OCC_MARGIN);
+    // The first hit at or after line "from" (the hits are in line order).
+    let lo = 0, hi = occHits.length / 2;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (occHits[mid * 2] < from) lo = mid + 1; else hi = mid; }
+    const ranges = [];
+    for (let k = lo * 2; k < occHits.length && occHits[k] <= to && ranges.length < OCC_MAX_PAINTED; k += 2) {
+      const range = rangeIn(occHits[k], occHits[k + 1], occText.length);
+      if (range) ranges.push(range);
+    }
+    CSS.highlights.set("occ", new Highlight(...ranges));
+  }
+
+  function schedulePaint() {
+    if (occPending || !occText) return;
+    occPending = true;
+    requestAnimationFrame(paintOccurrences);
+  }
+
+  let lookPending = false;
+  function lookForSelection() {
+    if (lookPending || !occSupported) return;
+    lookPending = true;
+    requestAnimationFrame(() => {
+      lookPending = false;
+      const sel = selectionToLookFor();
+      if (!sel) { clearOccurrences(); return; }
+      if (sel.text !== occText || sel.word !== occWord) {
+        occText = sel.text;
+        occWord = sel.word;
+        occHits = findOccurrences(sel.text, sel.word);
+      }
+      schedulePaint();
+    });
+  }
+
+  document.addEventListener("selectionchange", lookForSelection);
+  window.addEventListener("scroll", schedulePaint, { passive: true });
+  window.addEventListener("resize", schedulePaint);
 
   // --- Messages from and to SparkIV ---
 
