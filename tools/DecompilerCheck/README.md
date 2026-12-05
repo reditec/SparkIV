@@ -36,9 +36,13 @@ the libraries they import from the same folder, and reports:
 
 The exit code is 1 when a check finds a problem. `--dump` writes the decompiled scripts.
 
-State on 2026-12-04 (745 Xbox story scripts): 14.90 M lines (with type declarations), 571,381 functions (98.2 % without goto),
-66,139 gotos, 23,892 labels, 1,481 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
-no lines with unpaired brackets, 59 lines after a jump left).
+State on 2026-12-05 (745 Xbox story scripts): 14.66 M lines (with type declarations), 571,381 functions (98.7 % without goto),
+38,888 gotos, 16,326 labels, 1,480 unresolved stack slots, no failures; checks clean (no jumps to missing labels,
+no else after a switch or loop, no lines with unpaired brackets, 68 lines after a jump left). On 2026-12-04 it was
+14.90 M lines, 66,139 gotos, 23,892 labels.
+
+"else without if" also counts an else whose brace closes a switch or loop (since 2026-12-05); the run prints the
+first functions where that happens.
 
 ```
 DecompilerCheck dis <file> <exe> <from> <to>  the instructions between two hex offsets of one script
@@ -50,5 +54,8 @@ Environment switches for comparisons: `SPARKIV_NO_GOTO_PASSES`, `SPARKIV_NO_VALU
 `SPARKIV_NO_READABILITY`, `SPARKIV_NO_LOCAL_NAMES`, `SPARKIV_NO_ENTERLESS_FUNCTIONS`, `SPARKIV_NO_TYPES`,
 `SPARKIV_NO_STORE_FIX`, `SPARKIV_NO_DO_AT_LABEL`, `SPARKIV_NO_MERGED_INLINE`, `SPARKIV_NO_WHOLE_COPIES`,
 `SPARKIV_NO_OBJ_ALIASES`, `SPARKIV_NO_LATE_FOLD`, `SPARKIV_NO_CONST_STORES`, `SPARKIV_NO_THREAD_CONSTS`,
-`SPARKIV_NO_EARLY_EXITS` (`=1` turns the passes off);
-`SPARKIV_HASH_BREAK_OLD=1` brings back the old (wrong) hash switch breaks for comparison.
+`SPARKIV_NO_EARLY_EXITS`, `SPARKIV_NO_SWITCH_JOINS_WIDE`, `SPARKIV_NO_SECOND_GOTO_ROUND`, `SPARKIV_NO_HASH_MERGE`,
+`SPARKIV_NO_COMMON_TAILS` (`=1` turns the passes off); `SPARKIV_OUTER_ROUNDS=n` caps the rounds of the jump passes
+(default 64);
+`SPARKIV_HASH_BREAK_OLD=1` brings back the old (wrong) hash switch breaks for comparison, `SPARKIV_HASH_ELSE_OLD=1`
+turns off the two hash switch fixes of 2026-12-05 (an else after "if (v != K)", values falling out of a range).
