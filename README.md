@@ -84,6 +84,10 @@ program is `%LOCALAPPDATA%\reditec.SparkIV\current\SparkIV.exe`.
 - The **OpenVI-CE team** built the [GTA6-StringsDatabase](https://github.com/OpenVI-CE-Team/GTA6-StringsDatabase) of
   Grand Theft Auto VI file names. SparkIV's GTA VI file names and hashed script strings are partly based on it, used
   with written permission from **i64_re** (OpenVI-CE); many of the names were found by reditec and Midget.
+- The **[OpenRage](https://github.com/ragetools/openrage)** project shared its lists of Grand Theft Auto VI script and
+  native names; SparkIV uses them, with its permission, where it has no name of its own.
+- **dot-mike** started the command line with his command line script decompiler
+  ([#165](https://github.com/reditec/SparkIV/pull/165)) and wrote the first GTA VI script type table.
 
 Third-party components:
 - [SharpZipLib](https://github.com/icsharpcode/SharpZipLib) (MIT)

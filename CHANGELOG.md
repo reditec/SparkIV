@@ -2,11 +2,11 @@
 
 Versions follow [Semantic Versioning](docs/versioning.md); 1.0 will be the first version that fully supports GTA IV (PC). SparkIV shows this file in Settings → About, and after an update the part of the new version.
 
-## Unreleased
+## v0.9.0-alpha.12 – 2026-12-06
 
 > **Grand Theft Auto VI support is highly experimental. None of its features are finished.** Expect files that don't open, wrong names, wrong or missing textures, models and sounds, and decompiled scripts that aren't right. GTA VI archives (Xbox Series and PlayStation 5) are read-only: edit mode is not available for them.
 
-### Command line
+### Command line (new)
 
 - SparkIV runs without its window when it is started with a command: `list`, `info`, `extract`, `export`, `show`, `wav`, `import`, `replace-texture`, `games`. A path goes on into archives as if they were folders, also into archives in archives, with `*` and `?` for names. `SparkIV help` lists the commands, [docs/command-line.md](docs/command-line.md) explains them. Thanks to dot-mike, whose command line script decompiler (#165) started it.
 - It uses the window's own code: `export` writes what the viewers export (textures as PNG, audio as WAV, models as OBJ or SMD, scripts, metadata and text tables as text, shaders, web pages), `extract` and `import` do what Export, Import and Save do, with the same keys, backups and read-only archives.
@@ -16,6 +16,39 @@ Versions follow [Semantic Versioning](docs/versioning.md); 1.0 will be the first
 
 - A fifth view, "Types": the script's type table with each type's interfaces, methods and vtable slots, types of the imported libraries resolved through the imports. First written by dot-mike.
 - Scripts extracted by other tools without their resource header (`.#script`) open in the script viewer and are found as libraries.
+- The decompiler jumps far less: over the 745 story scripts the gotos went down from 66,139 to 38,888 (−41 %), and 98.7 % of all functions have none. Hash switches (the dialogue dispatchers) become one `switch` instead of range blocks of small ones, the state machines of the scripts' components get their blocks inside their cases, code after a `switch` moves into the cases that reach it, the same statement at the end of every branch runs once after them, and values left over on the stack are dropped.
+- Fixed: two cases where a hash switch sent a value to the wrong code (a value that the game handled in an `else` went on past it).
+- 4,129 more hashed script names (texts, types, fields, methods, programs) and 4,459 more native names (4,721 in total) from the lists of the [OpenRage](https://github.com/ragetools/openrage) project, used with its permission. They are marked as unconfirmed; where OpenRage names something differently, SparkIV keeps its own name.
+
+### GTA VI: new file types
+
+- Parsed data (`.zmt`, `.pmt` on the PS5) as XML: the 1,012 shop and location setups of `script.rpf\…\parseddata_final.rpf` (barbers, bars, Ammu-Nation, clothing stores, tattoo scenes, vehicle charge points …), as the source XML was or as a generic tree of nodes and parameters.
+- Anim script data (`.zasd`) as foldable text: the vehicle, prop and rig setups the anim script reads, grouped by type, with the model names.
+- File type code 92 is `.iasf` on both builds, as the game's executable names it (the Xbox build showed `.zasf`).
+
+### GTA VI: audio
+
+- SparkIV reads the game's own list of audio banks, which the game stores encrypted, from the files of both builds. Banks get their names even where SparkIV's name list has none. The audio metadata viewer (`.rel`) shows the list in a "Wave banks" tab.
+- Opus sounds keep their full length: sounds that end in stored silence were cut short (some music intros by 20 seconds).
+- Loop points: the track list shows where a sound loops ("loops from 0:01.791"), playback with Loop repeats from there, and WAV exports carry the loop point.
+- 454 more track names: radio idents and jingles, club transitions, elevator music, some props and ambience.
+
+### GTA VI: file names
+
+- 516 names in the parsed data (301 of them confirmed file names), 39 vehicle part bones, 29 file names from OpenRage.
+
+### Everything else
+
+- Text viewer: selected text highlights its other places in the document, as in Visual Studio Code.
+- The taskbar's "Close all windows" closes every SparkIV window; the main window used to stay open.
+- GTA VI: the first archive opens at once, as SparkIV prepares it while the game folder is shown (`audio.rpf`: 1.7 s → 10 ms).
+- Credits: the OpenRage project and dot-mike in the README and in Settings → About.
+
+### Tested before this release
+
+- GTA VI, both builds: every archive (2,550 on the Xbox, 2,556 on the PS5) and every texture, model, audio bank, audio metadata file and text database opened, and the start of every one of the 1.6 million audio streams decoded. The results are the same as for alpha.11; the known gaps remain (1,387 Xbox pool textures need parts of the BCPack codec that SparkIV doesn't decode yet, 341 short Opus streams of the police dispatch don't decode).
+- The command line over whole archives, without a failed file: GTA VI `data.rpf` (24,194 files written) and `textures.rpf` (4,604), all 745 story scripts in every form on both builds, GTA IV `vehicles.img` (2,485), `script.img` (1,098) and the text tables; WAV export for GTA VI and RDR2; `import` and `replace-texture` on copies of game files.
+- The window's exports that now share their code with the command line (Export, Export all, Export as WAV, textures, text tables, shaders, the script views) write the same files as the command line.
 
 ## v0.9.0-alpha.11 – 2026-12-04
 
