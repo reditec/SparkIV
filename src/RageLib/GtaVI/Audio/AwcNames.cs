@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using RageLib.FileSystem;
 using CommonFile = RageLib.FileSystem.Common.File;
 using CommonDirectory = RageLib.FileSystem.Common.Directory;
@@ -60,18 +61,35 @@ namespace RageLib.GtaVI.Audio
     /// <summary>Names what it can of <paramref name="awc"/>'s streams (sets <see cref="AwcStream.KnownName"/>),
     /// reading the conversation metadata of the game in <paramref name="gameDir"/> the first time (then from a
     /// cache). Returns how many streams got a name.</summary>
-    public static int Apply(AwcFile awc, string gameDir)
+    public static int Apply(AwcFile awc, string gameDir, string bankName = null)
     {
       if (awc == null || awc.Streams.Count == 0)
       {
         return 0;
       }
-      int shipped = ApplyShipped(awc);
+      var fits = InitialsOf(bankName);
+      int shipped = ApplyList(awc, "GTAVI.awc_names.tsv", fits);
       if (string.IsNullOrEmpty(gameDir))
       {
         return shipped;
       }
-      return shipped + ApplySpeech(awc, gameDir);
+      return shipped + ApplySpeech(awc, gameDir, fits);
+    }
+
+    /// <summary>
+    /// The names a speech bank can hold. The voice banks are split by the first letter of the track name:
+    /// "jason_ai_main_ac.awc" holds A to C, "_df" D to F … "_yz" Y and Z (all 3,223 banks of the player speech pack;
+    /// the named tracks of such a bank start with its letters, the few others were chance matches of a 29-bit id).
+    /// Null for a bank that isn't split: every name fits.
+    /// </summary>
+    public static Func<string, bool> InitialsOf(string bankName)
+    {
+      if (string.IsNullOrEmpty(bankName)) return null;
+      var m = Regex.Match(Path.GetFileNameWithoutExtension(bankName), "_ai_main_([a-z])([a-z])$", RegexOptions.IgnoreCase);
+      if (!m.Success) return null;
+      char lo = char.ToLowerInvariant(m.Groups[1].Value[0]), hi = char.ToLowerInvariant(m.Groups[2].Value[0]);
+      if (lo > hi) return null;
+      return name => name.Length > 0 && char.ToLowerInvariant(name[0]) >= lo && char.ToLowerInvariant(name[0]) <= hi;
     }
 
     // ---- The names shipped with SparkIV (Data\GTAVI.awc_names.tsv, from data/names/gtavi/audio.tsv). ----
@@ -82,8 +100,6 @@ namespace RageLib.GtaVI.Audio
     /// <summary>Names RDR2 streams from the list shipped with SparkIV (Data\RDR2.awc_names.tsv, from
     /// data/names/rdr2/audio.tsv): names found by SparkIV research that the RDR2 names database lacks.</summary>
     public static int ApplyRdr2(AwcFile awc) => awc == null ? 0 : ApplyList(awc, "RDR2.awc_names.tsv");
-
-    private static int ApplyShipped(AwcFile awc) => ApplyList(awc, "GTAVI.awc_names.tsv");
 
     /// <summary>
     /// Names streams from a list in SparkIV's Data folder ("hash29&lt;TAB&gt;name&lt;TAB&gt;status", status 'c'
@@ -103,13 +119,14 @@ namespace RageLib.GtaVI.Audio
     /// <summary>Every name of the GTA VI stream list shipped with SparkIV.</summary>
     public static IEnumerable<string> ShippedNames() => ShippedList("GTAVI.awc_names.tsv").Values.Select(v => v.name);
 
-    private static int ApplyList(AwcFile awc, string leaf)
+    private static int ApplyList(AwcFile awc, string leaf, Func<string, bool> fits = null)
     {
       var map = ShippedList(leaf);
       int named = 0;
       foreach (var stream in awc.Streams)
       {
         if (stream.Id == 0 || !string.IsNullOrEmpty(stream.KnownName) || !map.TryGetValue(stream.Id, out var n)) continue;
+        if (fits != null && !fits(n.name)) continue;
         stream.KnownName = n.name;
         stream.NameConfidence = n.status == 'g' ? RageLib.Common.NameConfidence.Guess
                               : n.status == 'c' || n.status == 'v' ? RageLib.Common.NameConfidence.Sure
@@ -146,11 +163,11 @@ namespace RageLib.GtaVI.Audio
       return map;
     }
 
-    // ApplyShipped (above): the GTA VI sound names such as GROWL_01, found by matching the RDR2 audio track names and
+    // The shipped list (Apply, above): the GTA VI sound names such as GROWL_01, found by matching the RDR2 audio track names and
     // the banks' own names against the stream ids (a name is only taken when several streams of one bank share its
     // stem). These names are at best likely (29-bit hashes).
 
-    private static int ApplySpeech(AwcFile awc, string gameDir)
+    private static int ApplySpeech(AwcFile awc, string gameDir, Func<string, bool> fits)
     {
       string[] bases;
       ulong[] table;
@@ -184,6 +201,7 @@ namespace RageLib.GtaVI.Audio
         for (; at < table.Length && (table[at] >> 32) == stream.Id; at++)
         {
           uint packed = (uint)table[at];
+          if (fits != null && !fits(bases[(int)(packed / 32)])) continue;  // not a name this bank can hold
           (found ??= new List<(int, int)>()).Add(((int)(packed / 32), (int)(packed % 32)));
         }
         if (found != null)

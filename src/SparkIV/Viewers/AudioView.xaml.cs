@@ -727,7 +727,7 @@ namespace SparkIV.WinUI.Viewers
       string? exe = RageLib.FileSystem.GtaVIFileSystem.LoadedExecutable;
       try
       {
-        RageLib.GtaVI.Audio.AwcNames.Apply(awc, !rdr2 && exe != null ? Path.GetDirectoryName(exe)! : null);
+        RageLib.GtaVI.Audio.AwcNames.Apply(awc, !rdr2 && exe != null ? Path.GetDirectoryName(exe)! : null, file.Name);
       }
       catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
       {
