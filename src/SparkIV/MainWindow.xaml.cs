@@ -275,15 +275,12 @@ namespace SparkIV.WinUI
         return true;
       }
 
-      KeyUtil keyUtil = install.KeyUtil;
-      byte[]? key = await Task.Run(() => keyUtil.FindKey(install.Folder));
-      if (key == null)
+      string? error = await Task.Run(() => GameKeys.LoadGtaIV(install));
+      if (error != null)
       {
-        ShowMessage(InfoBarSeverity.Error, "Unsupported " + keyUtil.ExecutableName,
-                    "Your " + keyUtil.ExecutableName + " seems to be modified or is a newer version than SparkIV supports.");
+        ShowMessage(InfoBarSeverity.Error, "Unsupported " + install.KeyUtil.ExecutableName, error);
         return false;
       }
-      KeyStore.SetKeyLoader(() => key);
       return true;
     }
 
@@ -1146,72 +1143,10 @@ namespace SparkIV.WinUI
                   result.Banks == 0 ? "No audio banks found" : "Exported as WAV", result.Banks == 0 ? "The selection holds no .awc files." : text);
     }
 
-    /// <summary>One entry of a WAV export: an .awc bank, or a folder or archive searched through for them.</summary>
-    private void ExportWavEntry(Location host, FSObject entry, string folder, AwcWaveExport.Result result, int depth)
-    {
-      if (entry is Directory dir)
-      {
-        string path = System.IO.Path.Combine(folder, AwcWaveExport.SafeFileName(dir.Name));
-        var inside = new Location(host.Volume, dir);
-        foreach (var child in dir)
-        {
-          ExportWavEntry(inside, child, path, result, depth);
-        }
-        return;
-      }
+    private void ExportWavEntry(Location host, FSObject entry, string folder, AwcWaveExport.Result result, int depth) =>
+      AwcWaveExport.ExportEntry(_volumes, host, entry, folder, result, depth);
 
-      var file = (File)entry;
-      string name = file.Name;
-      try
-      {
-        if (name.EndsWith(".awc", StringComparison.OrdinalIgnoreCase))
-        {
-          result.Current = name;
-          byte[] data = file.GetData();
-          if (!AwcWaveExport.IsAwc(data))
-          {
-            return;
-          }
-          var awc = Viewers.AudioViewer.ParseNamed(file, data);
-          AwcWaveExport.ExportBank(awc, data, System.IO.Path.Combine(folder, AwcWaveExport.SafeFileName(System.IO.Path.GetFileNameWithoutExtension(name))), result);
-        }
-        else if (depth < 4 && name.EndsWith(".rpf", StringComparison.OrdinalIgnoreCase))
-        {
-          // An archive inside the one open: opened like a double-click, then searched through.
-          var nested = _volumes.OpenNested(host, file).Root;
-          string path = System.IO.Path.Combine(folder, AwcWaveExport.SafeFileName(name));
-          foreach (var child in nested.Directory)
-          {
-            ExportWavEntry(nested, child, path, result, depth + 1);
-          }
-        }
-      }
-      catch (Exception ex) when (ex is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or InvalidOperationException)
-      {
-        result.Failed++;
-        result.AddError(name + ": " + ex.Message);
-      }
-    }
-
-    /// <summary>Writes a file, or a folder with everything in it. Returns the number of files.</summary>
-    private static int ExportEntry(FSObject entry, string folder)
-    {
-      if (entry is File file)
-      {
-        System.IO.File.WriteAllBytes(System.IO.Path.Combine(folder, file.Name), file.GetData());
-        return 1;
-      }
-
-      var dir = (Directory)entry;
-      string path = System.IO.Path.Combine(folder, dir.Name);
-      System.IO.Directory.CreateDirectory(path);
-      int count = 0;
-      foreach (var child in dir)
-      {
-        count += ExportEntry(child, path);
-      }
-      return count;
-    }
+    private static int ExportEntry(FSObject entry, string folder) => Extraction.ExportEntry(entry, folder);
 
     private async void Import_Click(object sender, RoutedEventArgs e)
     {

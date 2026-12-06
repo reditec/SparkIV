@@ -27,14 +27,21 @@ namespace SparkIV.WinUI
   {
     /// <summary>
     /// The installer and the updater start SparkIV with their own arguments (install, update, uninstall);
-    /// Velopack handles those first and exits. Otherwise the app starts as XAML would start it; restarted by
-    /// Velopack after an update, it shows what's new (MainWindow).
+    /// Velopack handles those first and exits. Started with a command ("SparkIV export ..."), SparkIV runs it on the
+    /// command line and exits with its code (Cli.CommandLine). Otherwise the app starts as XAML would start it;
+    /// restarted by Velopack after an update, it shows what's new (MainWindow).
     /// </summary>
     [STAThread]
-    static void Main(string[] args)
+    static int Main(string[] args)
     {
       VelopackApp.Build().OnRestarted(version => Services.Updates.JustUpdated = true).Run();
+      if (Cli.CommandLine.IsCommand(args))
+      {
+        return Cli.CommandLine.Run(args);
+      }
+      Cli.CliConsole.ReleaseForWindow();
       XamlGeneratedProgram.XamlGeneratedMain();
+      return 0;
     }
   }
 }

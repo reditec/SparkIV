@@ -2,6 +2,21 @@
 
 Versions follow [Semantic Versioning](docs/versioning.md); 1.0 will be the first version that fully supports GTA IV (PC). SparkIV shows this file in Settings → About, and after an update the part of the new version.
 
+## Unreleased
+
+> **Grand Theft Auto VI support is highly experimental. None of its features are finished.** Expect files that don't open, wrong names, wrong or missing textures, models and sounds, and decompiled scripts that aren't right. GTA VI archives (Xbox Series and PlayStation 5) are read-only: edit mode is not available for them.
+
+### Command line
+
+- SparkIV runs without its window when it is started with a command: `list`, `info`, `extract`, `export`, `show`, `wav`, `import`, `replace-texture`, `games`. A path goes on into archives as if they were folders, also into archives in archives, with `*` and `?` for names. `SparkIV help` lists the commands, [docs/command-line.md](docs/command-line.md) explains them. Thanks to dot-mike, whose command line script decompiler (#165) started it.
+- It uses the window's own code: `export` writes what the viewers export (textures as PNG, audio as WAV, models as OBJ or SMD, scripts, metadata and text tables as text, shaders, web pages), `extract` and `import` do what Export, Import and Save do, with the same keys, backups and read-only archives.
+- SparkIV.exe is now a console program, so a terminal waits for a command and gets its output and exit code. Windows 11 24H2 and later give the window no console; older Windows show one for a moment when SparkIV starts.
+
+### GTA VI: scripts
+
+- A fifth view, "Types": the script's type table with each type's interfaces, methods and vtable slots, types of the imported libraries resolved through the imports. First written by dot-mike.
+- Scripts extracted by other tools without their resource header (`.#script`) open in the script viewer and are found as libraries.
+
 ## v0.9.0-alpha.11 – 2026-12-04
 
 > **Grand Theft Auto VI support is highly experimental. None of its features are finished.** Expect files that don't open, wrong names, wrong or missing textures, models and sounds, and decompiled scripts that aren't right. GTA VI archives (Xbox Series and PlayStation 5) are read-only: edit mode is not available for them.

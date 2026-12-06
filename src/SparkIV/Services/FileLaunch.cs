@@ -54,6 +54,61 @@ namespace SparkIV.WinUI.Services
     /// Opens a file that isn't an archive in its viewer, in a window of its own. <paramref name="install"/>:
     /// the game it is from (where it lies, or as asked), or null.
     /// </summary>
+    /// <summary>
+    /// A file on disk as RageLib's file, in a folder opened as a file system around it (the viewers and the command
+    /// line work on those). <paramref name="root"/>: the folder opened.
+    /// </summary>
+    public static File OpenOnDisk(string path, GameInstall? install, out RealFileSystem fs, out string root)
+    {
+      root = RootFor(path, install);
+      fs = new RealFileSystem();
+      fs.Open(root);
+      return FindOnDisk(fs, root, path) as File ?? throw new FileNotFoundException("Could not open " + path, path);
+    }
+
+    /// <summary>
+    /// The folder opened around a file on disk: for a file in its game the game's folder, so the viewer finds what is
+    /// around it as in the main window (a page its texts and the sites of the episodes, a model its textures in
+    /// pc\textures); else the file's folder, for a web page copied out of the game the folder above its site, so its
+    /// links reach the sites next to it.
+    /// </summary>
+    public static string RootFor(string path, GameInstall? install)
+    {
+      string folder = Path.GetDirectoryName(path)!;
+      if (install != null && IsBelow(path, install.Folder))
+      {
+        return install.Folder;
+      }
+      if (Path.GetExtension(path).Equals(".whm", StringComparison.OrdinalIgnoreCase) &&
+          Path.GetFileName(folder).Contains('.') && Path.GetDirectoryName(folder) is string above)
+      {
+        return above;
+      }
+      return folder;
+    }
+
+    /// <summary>The file or folder at <paramref name="path"/> in <paramref name="fs"/>, opened at <paramref name="root"/>; null if it isn't there.</summary>
+    public static RageLib.FileSystem.Common.FSObject? FindOnDisk(RealFileSystem fs, string root, string path)
+    {
+      RageLib.FileSystem.Common.FSObject current = fs.RootDirectory;
+      foreach (var name in Path.GetRelativePath(root, path).Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+      {
+        if (name == ".")
+        {
+          continue;
+        }
+        if (current is not RageLib.FileSystem.Common.Directory directory || directory.FindByName(name) is not RageLib.FileSystem.Common.FSObject next)
+        {
+          return null;
+        }
+        current = next;
+      }
+      return current;
+    }
+
+    /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or lies in it.</summary>
+    public static bool IsBelowOrAt(string path, string folder) => IsBelow(path, folder);
+
     public static void OpenInViewer(string path, GameInstall? install)
     {
       string folder = Path.GetDirectoryName(path)!;
@@ -61,34 +116,8 @@ namespace SparkIV.WinUI.Services
       // Models find their textures through the game's .ide files, web pages its texts.
       Games.SetCurrent(install);
 
-      // The viewers work on RageLib's files: a folder is opened as a file system. For a file in its game the
-      // game's folder, so the viewer finds what is around it as in the main window (a page its texts and
-      // the sites of the episodes, a model its textures in pc\textures); else the file's folder, for a web
-      // page copied out of the game the folder above its site, so its links reach the sites next to it.
-      string root = folder;
-      if (install != null && IsBelow(path, install.Folder))
-      {
-        root = install.Folder;
-      }
-      else if (Path.GetExtension(path).Equals(".whm", StringComparison.OrdinalIgnoreCase) &&
-               Path.GetFileName(folder).Contains('.') && Path.GetDirectoryName(folder) is string above)
-      {
-        root = above;
-      }
-      var fs = new RealFileSystem();
-      fs.Open(root);
-      var directory = fs.RootDirectory;
-      foreach (var name in Path.GetRelativePath(root, folder).Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
-      {
-        if (name != "." && directory.FindByName(name) is RageLib.FileSystem.Common.Directory sub)
-        {
-          directory = sub;
-        }
-      }
-      if (directory.FindByName(Path.GetFileName(path)) is not File file)
-      {
-        throw new FileNotFoundException("Could not open " + path, path);
-      }
+      // The viewers work on RageLib's files: a folder is opened as a file system.
+      var file = OpenOnDisk(path, install, out var fs, out string root);
 
       var viewer = ViewerRegistry.Find(file.Name) ?? ViewerRegistry.Binary;
 

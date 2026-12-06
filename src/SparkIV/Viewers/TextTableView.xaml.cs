@@ -153,7 +153,7 @@ namespace SparkIV.WinUI.Viewers
           // As "Export text" writes them (with a byte order mark: the texts are in every language).
           System.IO.File.WriteAllText(path, TextTable.ToText(((TextTable)l).Rows), new UTF8Encoding(true));
           return 1;
-        }),
+        }, isText: true),
       };
 
     public object Load(RageLib.FileSystem.Common.File file, byte[] data) => TextTable.Open(file, data);

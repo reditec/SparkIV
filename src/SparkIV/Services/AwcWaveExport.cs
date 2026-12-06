@@ -56,6 +56,57 @@ namespace SparkIV.WinUI.Services
       }
     }
 
+    /// <summary>
+    /// One entry of "Export as WAV": an .awc bank (a folder of WAV files named after it), or a folder or archive searched
+    /// through for them (up to four archives deep), its structure kept.
+    /// </summary>
+    public static void ExportEntry(Volumes volumes, Model.Location host, RageLib.FileSystem.Common.FSObject entry, string folder,
+                                   Result result, int depth)
+    {
+      if (entry is RageLib.FileSystem.Common.Directory dir)
+      {
+        string path = Path.Combine(folder, SafeFileName(dir.Name));
+        var inside = new Model.Location(host.Volume, dir);
+        foreach (var child in dir)
+        {
+          ExportEntry(volumes, inside, child, path, result, depth);
+        }
+        return;
+      }
+
+      var file = (RageLib.FileSystem.Common.File)entry;
+      string name = file.Name;
+      try
+      {
+        if (name.EndsWith(".awc", StringComparison.OrdinalIgnoreCase))
+        {
+          result.Current = name;
+          byte[] data = file.GetData();
+          if (!IsAwc(data))
+          {
+            return;
+          }
+          var awc = Viewers.AudioViewer.ParseNamed(file, data);
+          ExportBank(awc, data, Path.Combine(folder, SafeFileName(Path.GetFileNameWithoutExtension(name))), result);
+        }
+        else if (depth < 4 && name.EndsWith(".rpf", StringComparison.OrdinalIgnoreCase))
+        {
+          // An archive inside the one open: opened like a double-click, then searched through.
+          var nested = volumes.OpenNested(host, file).Root;
+          string path = Path.Combine(folder, SafeFileName(name));
+          foreach (var child in nested.Directory)
+          {
+            ExportEntry(volumes, nested, child, path, result, depth + 1);
+          }
+        }
+      }
+      catch (Exception ex) when (ex is IOException or InvalidDataException or NotSupportedException or UnauthorizedAccessException or InvalidOperationException)
+      {
+        result.Failed++;
+        result.AddError(name + ": " + ex.Message);
+      }
+    }
+
     /// <summary>Whether the data is an audio wave container ("ADAT").</summary>
     public static bool IsAwc(byte[] data) =>
       data.Length >= 4 && data[0] == 'A' && data[1] == 'D' && data[2] == 'A' && data[3] == 'T';

@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <!-- A console program, so a terminal waits for "SparkIV <command>" and gets its output and exit code (Cli); the
+         manifest keeps Windows from giving the window a console (app.manifest, consoleAllocationPolicy). -->
+    <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>SparkIV.WinUI</RootNamespace>

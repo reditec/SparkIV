@@ -26,6 +26,7 @@ This fork rebuilds SparkIV as a **WinUI 3 app on .NET 10**. Its viewers render t
   - **collision** (`.wbn`, `.wbd`);
   - text and data files, XML and a hex view.
 - An edit mode for changing game files. It has to be switched on after a warning. The original of every file is backed up before SparkIV first writes to it.
+- A **command line** in the same program: list, extract and export files (textures as PNG, audio as WAV, models as OBJ, scripts decompiled …), also from archives in archives, and import files into archives, with the same code as the window. See [Command line](#command-line).
 - Experimental: browse the archives of **Red Dead Redemption 2** (PC), read-only, with the file names of [reditec/RAGE-StringsDatabase](https://github.com/reditec/RAGE-StringsDatabase). A one-time setup assistant reads the keys of the game's archives from the running game.
 - **Highly experimental, nothing finished:** browse the archives (RPF9) and texture pools (`.ttpf`) of **Grand Theft Auto VI** (Xbox Series and PlayStation 5), read-only. Textures, audio (`.awc`), 3D models (with OBJ export), decompiled scripts and the subtitle and text databases open in the same viewers as GTA IV's. Expect files that don't open and results that aren't right. The archives' cipher is read from the game's own executable (`game_scarlett_master.exe` / `eboot.bin`).
 
@@ -45,6 +46,22 @@ This fork rebuilds SparkIV as a **WinUI 3 app on .NET 10**. Its viewers render t
 ## Installing
 
 Download `reditec.SparkIV-win-Setup.exe` from the [releases](https://github.com/reditec/SparkIV/releases) and run it. SparkIV checks for new versions at start and updates itself with one click.
+
+## Command line
+
+SparkIV also runs without its window: started with a command, it does that and exits. A path goes on into archives as
+if they were folders.
+
+```powershell
+SparkIV list "E:\GTA IV\pc\models\cdimages\vehicles.img" -l
+SparkIV export "E:\GTA IV\pc\models\cdimages\vehicles.img\*.wtd" -o vehicles
+SparkIV export "E:\GTA VI\pack\story000\story000_script.rpf\levels\americas\script\script_story000_master.rpf" -o story --as decompiled
+SparkIV wav "E:\GTA VI\audio.rpf\sfx\core.policescanner.rpf" -o scanner
+```
+
+Commands: `list`, `info`, `extract`, `export`, `show`, `wav`, `import`, `replace-texture`, `games`, `help`, `version`.
+`SparkIV help <command>` explains each; [docs/command-line.md](docs/command-line.md) has all of it. The installed
+program is `%LOCALAPPDATA%\reditec.SparkIV\current\SparkIV.exe`.
 
 ## Building
 

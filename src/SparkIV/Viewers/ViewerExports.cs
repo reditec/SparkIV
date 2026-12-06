@@ -32,13 +32,17 @@ namespace SparkIV.WinUI.Viewers
   /// </summary>
   internal sealed class ViewerExport
   {
-    public ViewerExport(string id, string description, string extension, Func<object, string, int> write)
+    public ViewerExport(string id, string description, string extension, Func<object, string, int> write, bool isText = false)
     {
       Id = id;
       Description = description;
       Extension = extension;
       Write = write;
+      IsText = isText;
     }
+
+    /// <summary>Whether it writes one text file (which can also go to the console).</summary>
+    public bool IsText { get; }
 
     /// <summary>The name on the command line ("decompiled", "png").</summary>
     public string Id { get; }
@@ -66,7 +70,7 @@ namespace SparkIV.WinUI.Viewers
       {
         System.IO.File.WriteAllText(path, render(loaded), new UTF8Encoding(false));
         return 1;
-      });
+      }, isText: true);
 
     /// <summary>A file name without the characters Windows does not allow in one.</summary>
     public static string SafeFileName(string name)
