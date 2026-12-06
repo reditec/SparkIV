@@ -81,4 +81,37 @@
     <ProjectReference Include="..\RageLib\RageLib.csproj" />
   </ItemGroup>
 
+  <!-- Debug: a second launcher, SparkIV.Window.exe, the same apphost marked as a window program (subsystem GUI), so
+       the launch profile "SparkIV (window, no terminal)" debugs the window without the console Visual Studio opens
+       for a console program. It loads the same SparkIV.dll; WinUI looks for the resources under the exe's name, so
+       SparkIV.pri is copied to SparkIV.Window.pri. SparkIV.exe stays the console program for the command line. Not
+       built in Release, not shipped. -->
+  <UsingTask TaskName="SparkIVWindowLauncher" TaskFactory="RoslynCodeTaskFactory"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Source ParameterType="System.String" Required="true" />
+      <Destination ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        byte[] exe = System.IO.File.ReadAllBytes(Source);
+        // PE header at e_lfanew; the optional header follows the 24-byte file header; Subsystem is at +68 (PE32+).
+        int subsystem = System.BitConverter.ToInt32(exe, 0x3C) + 24 + 68;
+        if (exe[subsystem] != 3 && exe[subsystem] != 2)
+        {
+          Log.LogError("Unexpected subsystem " + exe[subsystem] + " in " + Source);
+          return false;
+        }
+        exe[subsystem] = 2;  // IMAGE_SUBSYSTEM_WINDOWS_GUI (3 = console)
+        System.IO.File.WriteAllBytes(Destination, exe);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <Target Name="SparkIVWindowLauncher" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'"
+          Inputs="$(TargetDir)$(AssemblyName).exe;$(TargetDir)$(AssemblyName).pri"
+          Outputs="$(TargetDir)$(AssemblyName).Window.exe;$(TargetDir)$(AssemblyName).Window.pri">
+    <SparkIVWindowLauncher Source="$(TargetDir)$(AssemblyName).exe" Destination="$(TargetDir)$(AssemblyName).Window.exe" />
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName).pri" DestinationFiles="$(TargetDir)$(AssemblyName).Window.pri" />
+  </Target>
+
 </Project>
