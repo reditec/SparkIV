@@ -51,10 +51,6 @@ namespace SparkIV.WinUI.Services
 
 
     /// <summary>
-    /// Opens a file that isn't an archive in its viewer, in a window of its own. <paramref name="install"/>:
-    /// the game it is from (where it lies, or as asked), or null.
-    /// </summary>
-    /// <summary>
     /// A file on disk as RageLib's file, in a folder opened as a file system around it (the viewers and the command
     /// line work on those). <paramref name="root"/>: the folder opened.
     /// </summary>
@@ -109,6 +105,10 @@ namespace SparkIV.WinUI.Services
     /// <summary>Whether <paramref name="path"/> is <paramref name="folder"/> or lies in it.</summary>
     public static bool IsBelowOrAt(string path, string folder) => IsBelow(path, folder);
 
+    /// <summary>
+    /// Opens a file that isn't an archive in its viewer, in a window of its own. <paramref name="install"/>:
+    /// the game it is from (where it lies, or as asked), or null.
+    /// </summary>
     public static void OpenInViewer(string path, GameInstall? install)
     {
       string folder = Path.GetDirectoryName(path)!;

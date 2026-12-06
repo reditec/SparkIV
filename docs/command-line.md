@@ -113,7 +113,7 @@ as they are stored instead.
 | GTA IV scripts (`.sco`) | `decompiled`, `scruff`, `disasm` | text (`.c`) |
 | Textures (`.wtd`, `.ztd`, `.ptd`, `.dds`) | `png` | a folder with a PNG per texture |
 | Models and collision (`.wdr`, `.wdd`, `.wft`, `.zdr`, `.zdd`, `.zft`, `.pdr` …, `.wbn`, `.wbd`) | `obj`, `smd` | the model as in the window's first view, its textures as PNG next to it |
-| Audio banks (`.ivaud`, `.awc`) | `wav`; GTA IV also `wav-bank` | a folder with a WAV per track; `wav-bank`: one multichannel WAV |
+| Audio banks (`.ivaud`, `.awc`) | `wav`; `.awc` also `raw`, GTA IV also `wav-bank` | a folder with a WAV per track; `raw`: each track's data as stored (`.bin`); `wav-bank`: one multichannel WAV |
 | Text tables (`.gxt`, `.zldbmt`, `.pldbmt`) | `text` | key, table and text, one per line |
 | GTA VI parsed data (`.zmt`, `.pmt`) | `xml`, `nodes` | XML |
 | GTA VI anim script data (`.zasd`, `.pasd`) | `text` | text |

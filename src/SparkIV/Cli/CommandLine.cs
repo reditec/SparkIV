@@ -46,7 +46,7 @@ namespace SparkIV.WinUI.Cli
     {
       new Command("list", "<path>... [-r] [-l] [--archives]", "Lists the files of a folder or archive.", List,
         "Lists what is in a folder on disk, an archive or a folder in an archive. A path goes on into archives like into\n" +
-        "folders, also archives in archives (E:\\GTA IV\\pc\\data\\cdimages\\vehicles.img\\admiral.wft). * and ? match names.\n" +
+        "folders, also archives in archives (E:\\GTA IV\\pc\\models\\cdimages\\vehicles.img\\admiral.wft). * and ? match names.\n" +
         "\n" +
         "  -r, --recursive   also what is in the folders in it\n" +
         "  -l, --long        with size, stored size and what each file is\n" +

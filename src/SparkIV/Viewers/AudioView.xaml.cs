@@ -620,6 +620,33 @@ namespace SparkIV.WinUI.Viewers
               (result.Failed > 0 ? result.Failed + " failed: " + string.Join("; ", result.Errors) : ""));
           }
           return result.Tracks;
+        }),
+        // "Export raw" of each track: the audio data as it is stored (each channel of a music stream on its own).
+        new ViewerExport("raw", "every track's audio data as it is stored (.bin)", "", (l, folder) =>
+        {
+          var b = (AwcBank)l;
+          var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+          int count = 0, without = 0;
+          foreach (var track in b.BuildGroups().SelectMany(g => g).Select(r => r.Track).OfType<AwcTrack>())
+          {
+            byte[] data;
+            try
+            {
+              data = b.ExportRaw(track);
+            }
+            catch (InvalidDataException)
+            {
+              without++;
+              continue;
+            }
+            System.IO.File.WriteAllBytes(ViewerExport.UniquePath(folder, ViewerExport.SafeFileName(track.Name), ".bin", used), data);
+            count++;
+          }
+          if (without > 0)
+          {
+            throw new ViewerExportIncompleteException(count, without + " tracks carry no stored audio data of their own.");
+          }
+          return count;
         }) };
       }
 
