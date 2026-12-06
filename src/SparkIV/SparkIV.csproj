@@ -4,6 +4,10 @@
     <!-- A console program, so a terminal waits for "SparkIV <command>" and gets its output and exit code (Cli); the
          manifest keeps Windows from giving the window a console (app.manifest, consoleAllocationPolicy). -->
     <OutputType>Exe</OutputType>
+    <!-- Debug: a window program, because Visual Studio opens a console beside every console program it debugs (it
+         decides by OutputType, whatever the launch profile starts). The command line of a Debug build is
+         SparkIV.Cli.exe, see SparkIVCliLauncher below. -->
+    <OutputType Condition="'$(Configuration)' == 'Debug'">WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
     <RootNamespace>SparkIV.WinUI</RootNamespace>
@@ -81,12 +85,11 @@
     <ProjectReference Include="..\RageLib\RageLib.csproj" />
   </ItemGroup>
 
-  <!-- Debug: a second launcher, SparkIV.Window.exe, the same apphost marked as a window program (subsystem GUI), so
-       the launch profile "SparkIV (window, no terminal)" debugs the window without the console Visual Studio opens
-       for a console program. It loads the same SparkIV.dll; WinUI looks for the resources under the exe's name, so
-       SparkIV.pri is copied to SparkIV.Window.pri. SparkIV.exe stays the console program for the command line. Not
-       built in Release, not shipped. -->
-  <UsingTask TaskName="SparkIVWindowLauncher" TaskFactory="RoslynCodeTaskFactory"
+  <!-- Debug: a second launcher, SparkIV.Cli.exe, the same apphost marked as a console program (as SparkIV.exe is in
+       Release), so a terminal waits for "SparkIV.Cli <command>" of a Debug build and gets its output and exit code.
+       It loads the same SparkIV.dll; WinUI looks for the resources under the exe's name, so SparkIV.pri is copied to
+       SparkIV.Cli.pri. Not built in Release, not shipped. -->
+  <UsingTask TaskName="SparkIVSetSubsystem" TaskFactory="RoslynCodeTaskFactory"
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <Source ParameterType="System.String" Required="true" />
@@ -102,16 +105,16 @@
           Log.LogError("Unexpected subsystem " + exe[subsystem] + " in " + Source);
           return false;
         }
-        exe[subsystem] = 2;  // IMAGE_SUBSYSTEM_WINDOWS_GUI (3 = console)
+        exe[subsystem] = 3;  // IMAGE_SUBSYSTEM_WINDOWS_CUI (2 = window)
         System.IO.File.WriteAllBytes(Destination, exe);
       ]]></Code>
     </Task>
   </UsingTask>
-  <Target Name="SparkIVWindowLauncher" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'"
+  <Target Name="SparkIVCliLauncher" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'"
           Inputs="$(TargetDir)$(AssemblyName).exe;$(TargetDir)$(AssemblyName).pri"
-          Outputs="$(TargetDir)$(AssemblyName).Window.exe;$(TargetDir)$(AssemblyName).Window.pri">
-    <SparkIVWindowLauncher Source="$(TargetDir)$(AssemblyName).exe" Destination="$(TargetDir)$(AssemblyName).Window.exe" />
-    <Copy SourceFiles="$(TargetDir)$(AssemblyName).pri" DestinationFiles="$(TargetDir)$(AssemblyName).Window.pri" />
+          Outputs="$(TargetDir)$(AssemblyName).Cli.exe;$(TargetDir)$(AssemblyName).Cli.pri">
+    <SparkIVSetSubsystem Source="$(TargetDir)$(AssemblyName).exe" Destination="$(TargetDir)$(AssemblyName).Cli.exe" />
+    <Copy SourceFiles="$(TargetDir)$(AssemblyName).pri" DestinationFiles="$(TargetDir)$(AssemblyName).Cli.pri" />
   </Target>
 
 </Project>

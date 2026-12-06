@@ -1,10 +1,5 @@
 {
   "profiles": {
-    "SparkIV (window, no terminal)": {
-      "commandName": "Executable",
-      "executablePath": "$(TargetDir)SparkIV.Window.exe",
-      "workingDirectory": "$(TargetDir)"
-    },
     "SparkIV (Unpackaged)": {
       "commandName": "Project"
     }
