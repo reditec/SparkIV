@@ -251,6 +251,11 @@
                                 <MenuFlyoutItem Text="Export audio as WAV…" Click="ExportWav_Click">
                                     <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D6;" /></MenuFlyoutItem.Icon>
                                 </MenuFlyoutItem>
+                                <MenuFlyoutSeparator />
+                                <MenuFlyoutItem Text="Copy path" Click="ContextCopyPath_Click"
+                                                ToolTipService.ToolTip="The full path: the folder or archive on disk, then the way through the archives">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8C8;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
                             </MenuFlyout>
                         </ListView.ContextFlyout>
                     </ListView>

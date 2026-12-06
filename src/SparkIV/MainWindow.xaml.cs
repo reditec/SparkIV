@@ -918,6 +918,48 @@ namespace SparkIV.WinUI
       }
     }
 
+    /// <summary>Copies the full path of the selected files and folders, one per line.</summary>
+    private void ContextCopyPath_Click(object sender, RoutedEventArgs e)
+    {
+      if (_current == null || FileList.SelectedItems.Count == 0)
+      {
+        return;
+      }
+      var paths = FileList.SelectedItems.OfType<EntryItem>().Select(item => PathOf(_current.Volume, item.Entry)).ToList();
+      var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+      package.SetText(string.Join(Environment.NewLine, paths));
+      Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+      ShowMessage(InfoBarSeverity.Informational, paths.Count == 1 ? "Path copied" : paths.Count + " paths copied",
+                  paths.Count == 1 ? paths[0] : "");
+    }
+
+    /// <summary>
+    /// The full path of an entry: the folder or archive on disk, then the way through the archives
+    /// (E:\GTA\script.rpf\levels\americas\script\parseddata_final.rpf\…).
+    /// </summary>
+    private static string PathOf(Volume volume, FSObject entry)
+    {
+      var parts = new List<string>();
+      for (FSObject? o = entry; o?.ParentDirectory != null; o = o.ParentDirectory)
+      {
+        parts.Insert(0, o.Name);
+      }
+      string root;
+      if (volume.Host != null && volume.HostFile != null)
+      {
+        root = PathOf(volume.Host.Volume, volume.HostFile);
+      }
+      else if (volume.FileSystem is RageLib.FileSystem.RealFileSystem real)
+      {
+        root = real.RealDirectory;
+      }
+      else
+      {
+        root = volume.ArchivePath ?? volume.Name;
+      }
+      return parts.Count == 0 ? root : root.TrimEnd('\\') + "\\" + string.Join("\\", parts);
+    }
+
     #region Edit externally
 
     private ExternalEdits? _externalEdits;
