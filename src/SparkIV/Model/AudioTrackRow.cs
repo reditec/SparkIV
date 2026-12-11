@@ -1,4 +1,4 @@
-﻿/**********************************************************************\
+/**********************************************************************\
 
  SparkIV
  Copyright (C) 2026  reditec
@@ -34,7 +34,7 @@ namespace SparkIV.WinUI.Model
   }
 
   /// <summary>One row in the track list.</summary>
-  public sealed class AudioTrackRow
+  public sealed class AudioTrackRow : System.ComponentModel.INotifyPropertyChanged
   {
     internal AudioTrackRow(IAudioTrack track, string channels, AudioRowKind kind)
     {
@@ -42,6 +42,34 @@ namespace SparkIV.WinUI.Model
       Channels = channels;
       RowKind = kind;
     }
+
+    private string _musicText = "";
+    private string? _musicTip;
+    private GridLength _musicWidth = new GridLength(0);
+
+    /// <summary>For a track of GTA VI's interactive music: what it does there (set when the music is known).</summary>
+    internal Services.MusicTrackUse? Music { get; private set; }
+
+    /// <summary>"KICKS_ALERT · KA_COMPOUND2_ALERT +2": its stem and the events that start it.</summary>
+    public string MusicText => _musicText;
+    public string? MusicTip => _musicTip;
+    /// <summary>The width of the music column (0 while the bank is not known as music).</summary>
+    public GridLength MusicWidth => _musicWidth;
+    public Visibility MusicButtonVisibility => Music != null ? Visibility.Visible : Visibility.Collapsed;
+
+    internal void SetMusic(Services.MusicTrackUse? use, string text, string? tip, double width)
+    {
+      Music = use;
+      _musicText = text;
+      _musicTip = tip;
+      _musicWidth = new GridLength(width);
+      PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(MusicText)));
+      PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(MusicTip)));
+      PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(MusicWidth)));
+      PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(MusicButtonVisibility)));
+    }
+
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
 
     public IAudioTrack Track { get; }
     internal AudioRowKind RowKind { get; }

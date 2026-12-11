@@ -163,7 +163,8 @@ namespace RageLib.Audio.Playback
       {
         Queue(header);
       }
-      _feeder = new Thread(Feed) { IsBackground = true, Name = "WaveOutPlayer" };
+      // above the decoders and the UI, so that a busy machine does not leave the device without audio
+      _feeder = new Thread(Feed) { IsBackground = true, Name = "WaveOutPlayer", Priority = ThreadPriority.Highest };
       _feeder.Start();
     }
 

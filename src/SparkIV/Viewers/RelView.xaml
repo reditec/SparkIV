@@ -50,6 +50,9 @@
         </CommandBar>
 
         <Pivot Grid.Row="1" x:Name="Tabs">
+            <PivotItem x:Name="MusicTab" Header="Interactive music" Visibility="Collapsed">
+                <ContentPresenter x:Name="MusicHost" Margin="0,6,0,0" />
+            </PivotItem>
             <PivotItem x:Name="ObjectsTab" Header="Objects">
                 <Grid ColumnSpacing="6">
                     <Grid.ColumnDefinitions>

@@ -35,7 +35,7 @@ namespace SparkIV.WinUI.Viewers
   /// it plays), the decoded fields of the selected one, the objects it refers to and the objects that refer to it
   /// (both clickable), and an overview. The text forms of the old view are still there as exports.
   /// </summary>
-  public sealed partial class RelView : UserControl
+  public sealed partial class RelView : UserControl, IDisposable
   {
     private readonly ViewerContext _context;
     private readonly RelViewer.Loaded _loaded;
@@ -93,9 +93,27 @@ namespace SparkIV.WinUI.Viewers
                              "from the game's executable): " + _waveBanks.Length.ToString("N0") + " banks in " + packs.ToString("N0") +
                              " packs. A bank's file is <bank>.awc in the pack's archive (sfx\\<pack>.rpf).";
       }
+      if (loaded.Music != null && loaded.Music.Scores.Count > 0)
+      {
+        _musicView = new MusicPlayerView(context, loaded.Music);
+        MusicHost.Content = _musicView;
+        MusicTab.Header = "Interactive music (" + loaded.Music.Scores.Count.ToString("N0") + " scores)";
+        MusicTab.Visibility = Visibility.Visible;
+        Tabs.SelectedItem = MusicTab;
+      }
+      else if (loaded.MusicNote != null)
+      {
+        MusicHost.Content = new TextBlock { Text = loaded.MusicNote, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(12) };
+        MusicTab.Visibility = Visibility.Visible;
+      }
       ShowRows();
       _ = BuildUsedByAsync();
     }
+
+    private readonly MusicPlayerView? _musicView;
+
+    /// <summary>Stops the music when the window closes.</summary>
+    public void Dispose() => _musicView?.Dispose();
 
     // ── list ─────────────────────────────────────────────────────────────
 

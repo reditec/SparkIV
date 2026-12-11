@@ -48,6 +48,10 @@ namespace SparkIV.WinUI.Viewers
         int format = i;
         list.Add(ViewerExport.Text(FormatIds[i], FormatNames[i].ToLowerInvariant(), ".txt", l => Text((Loaded)l, format)));
       }
+      // the music chunk: its scores, stems, sections and events
+      if (((Loaded)loaded).Music != null)
+        list.Add(ViewerExport.Text("music", "the interactive music: scores, stems, sections, events", ".txt",
+                                   l => Services.MusicExport.Text(((Loaded)l).Music!)));
       return list;
     }
 
@@ -76,6 +80,53 @@ namespace SparkIV.WinUI.Viewers
       public string[]? WaveBanks;
       /// <summary>Why table B was not read, when it has data.</summary>
       public string? WaveBanksNote;
+      /// <summary>The interactive music (the music chunk only), or null.</summary>
+      public MusicData? Music;
+      /// <summary>Why the music could not be read, for a music chunk.</summary>
+      public string? MusicNote;
+    }
+
+    /// <summary>
+    /// The music chunk with the sounds chunk next to it (they lead to the tracks); bank names for Core.Score and
+    /// Core.Score.Stems from SparkIV's name lists.
+    /// </summary>
+    private static void ReadMusic(File file, byte[] data, Loaded loaded)
+    {
+      if (loaded.Kind != "Music" || !MusicData.Handles(file.Name)) return;
+      var sounds = file.ParentDirectory?.OfType<File>()
+        .FirstOrDefault(f => f.Name.StartsWith("sounds_common", StringComparison.OrdinalIgnoreCase) && f.Name.EndsWith(".rel", StringComparison.OrdinalIgnoreCase));
+      if (sounds == null)
+      {
+        loaded.MusicNote = "The sounds chunk (sounds_common.dat166.rel) is not next to this file; it leads to the tracks.";
+        return;
+      }
+      try
+      {
+        var banks = new Dictionary<uint, string>();
+        var paths = RageLib.GtaVI.Pc.Rpf9NameDictionary.PathsWithExtension(".awc");
+        if (paths.Count == 0)
+        {
+          // The file was opened on its own: the names come with the game folder (as when an archive of it opens).
+          string? exe = RageLib.FileSystem.GtaVIFileSystem.LoadedExecutable ?? Environment.GetEnvironmentVariable("RPF9_EXE");
+          string? folder = string.IsNullOrEmpty(exe) ? null : System.IO.Path.GetDirectoryName(exe);
+          if (folder != null && System.IO.Directory.Exists(folder))
+          {
+            RageLib.FileSystem.GtaVIFileSystem.Prepare(folder);
+            paths = RageLib.GtaVI.Pc.Rpf9NameDictionary.PathsWithExtension(".awc");
+          }
+        }
+        foreach (var path in paths)
+        {
+          string leaf = System.IO.Path.GetFileNameWithoutExtension(path.Substring(path.LastIndexOf('/') + 1)).ToLowerInvariant();
+          foreach (var pack in new[] { "core.score/", "core.score.stems/" })
+            banks.TryAdd(AwcNames.Joaat(pack + leaf), pack + leaf);
+        }
+        loaded.Music = MusicData.Parse(data, sounds.GetData(), h => banks.TryGetValue(h, out var b) ? b : null);
+      }
+      catch (Exception ex) when (ex is InvalidOperationException or IndexOutOfRangeException or ArgumentException or System.IO.IOException)
+      {
+        loaded.MusicNote = "The music could not be read: " + ex.Message;
+      }
     }
 
     /// <summary>The wave bank names of table B, decrypted with a key from the game's executable (Xbox or PS5).</summary>
@@ -171,6 +222,7 @@ namespace SparkIV.WinUI.Viewers
       }
 
       ReadWaveBanks(loaded);
+      ReadMusic(file, data, loaded);
 
       var refs = rel.FindStreamRefs();
       foreach (var (obj, list) in refs.ByObject)

@@ -28,8 +28,22 @@ namespace RageLib.Audio.Playback
   /// the speakers of their channel mask.</summary>
   public sealed class PcmBufferPlayer : IDisposable
   {
-    private const int FramesPerBuffer = 4096;
-    private const int BufferCount = 3;
+    private readonly int FramesPerBuffer = 4096;
+    private readonly int BufferCount = 3;
+
+    public PcmBufferPlayer()
+    {
+    }
+
+    /// <summary>
+    /// A player with its own device buffers. More, smaller buffers at the same total keep the same delay but leave more
+    /// queued when one comes back (12 × 1024 frames: 256 ms in all, 235 ms still queued; 3 × 4096: 170 ms).
+    /// </summary>
+    public PcmBufferPlayer(int framesPerBuffer, int bufferCount)
+    {
+      FramesPerBuffer = Math.Max(256, framesPerBuffer);
+      BufferCount = Math.Clamp(bufferCount, 2, 32);
+    }
 
     private IPcmStream _source;
     private int _channels = 1;

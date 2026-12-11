@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!--
   SparkIV
   Copyright (C) 2026  reditec
@@ -29,9 +29,25 @@
     <Grid RowSpacing="6" PreviewKeyDown="Root_PreviewKeyDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+
+        <!-- A Core.Score bank: its tracks, or the interactive music it belongs to -->
+        <SelectorBar x:Name="ViewSelector" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed"
+                     SelectionChanged="ViewSelector_SelectionChanged">
+            <SelectorBarItem x:Name="TracksItem" Text="Tracks" />
+            <SelectorBarItem x:Name="MusicItem" Text="Interactive music" />
+        </SelectorBar>
+
+        <InfoBar x:Name="MusicInfo" Grid.Row="1" Severity="Informational" IsOpen="False" IsClosable="True">
+            <InfoBar.ActionButton>
+                <Button Content="Play as in the game" Click="OpenMusic_Click" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <ContentPresenter x:Name="MusicHost" Grid.Row="2" Grid.RowSpan="2" Visibility="Collapsed" />
 
         <CommandBar HorizontalAlignment="Left" DefaultLabelPosition="Right" Background="Transparent">
             <AppBarButton x:Name="ExportWaveButton" Label="Export as WAV" Click="ExportWave_Click"
@@ -58,7 +74,7 @@
         </CommandBar>
 
         <!-- Tracks: multichannel tracks in their own group, with the mono waves they are stored as -->
-        <Border Grid.Row="1" CornerRadius="{ThemeResource OverlayCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}"
+        <Border x:Name="TracksPanel" Grid.Row="2" CornerRadius="{ThemeResource OverlayCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <Grid>
                 <Grid.RowDefinitions>
@@ -69,18 +85,20 @@
                 <Grid Padding="12,4,24,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" MinWidth="200" />
+                        <ColumnDefinition x:Name="MusicHeaderColumn" Width="0" />
                         <ColumnDefinition Width="270" />
                         <ColumnDefinition Width="80" />
                         <ColumnDefinition Width="100" />
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0" Style="{StaticResource ColumnHeaderStyle}" Content="Name" Tag="Name" Click="SortColumn_Click" />
-                    <Button Grid.Column="1" Style="{StaticResource ColumnHeaderStyle}" Content="Channels" Tag="Channels" Click="SortColumn_Click" />
-                    <Button Grid.Column="2" Style="{StaticResource ColumnHeaderStyle}" Content="Length" Tag="Length" Click="SortColumn_Click" HorizontalContentAlignment="Right" />
-                    <Button Grid.Column="3" Style="{StaticResource ColumnHeaderStyle}" Content="Sample rate" Tag="Rate" Click="SortColumn_Click" HorizontalContentAlignment="Right" />
+                    <Button Grid.Column="1" Style="{StaticResource ColumnHeaderStyle}" Content="In the music" Tag="Music" Click="SortColumn_Click" />
+                    <Button Grid.Column="2" Style="{StaticResource ColumnHeaderStyle}" Content="Channels" Tag="Channels" Click="SortColumn_Click" />
+                    <Button Grid.Column="3" Style="{StaticResource ColumnHeaderStyle}" Content="Length" Tag="Length" Click="SortColumn_Click" HorizontalContentAlignment="Right" />
+                    <Button Grid.Column="4" Style="{StaticResource ColumnHeaderStyle}" Content="Sample rate" Tag="Rate" Click="SortColumn_Click" HorizontalContentAlignment="Right" />
                 </Grid>
 
                 <ListView x:Name="TrackList" Grid.Row="1" SelectionMode="Single"
-                          DoubleTapped="TrackList_DoubleTapped" KeyDown="TrackList_KeyDown" SelectionChanged="TrackList_SelectionChanged">
+                          DoubleTapped="TrackList_DoubleTapped" KeyDown="TrackList_KeyDown" ContextRequested="TrackList_ContextRequested" SelectionChanged="TrackList_SelectionChanged">
                     <ListView.ItemContainerStyle>
                         <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
                             <Setter Property="MinHeight" Value="32" />
@@ -103,6 +121,7 @@
                             <Grid Opacity="{x:Bind RowOpacity}" ToolTipService.ToolTip="{x:Bind PlayHint}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" MinWidth="200" />
+                                    <ColumnDefinition Width="{x:Bind MusicWidth, Mode=OneWay}" />
                                     <ColumnDefinition Width="270" />
                                     <ColumnDefinition Width="80" />
                                     <ColumnDefinition Width="100" />
@@ -116,11 +135,20 @@
                                                Visibility="{x:Bind MarkedNameVisibility}" FontStyle="{x:Bind MarkedNameStyle}"
                                                Foreground="{ThemeResource UncertainNameBrush}" ToolTipService.ToolTip="{x:Bind MarkedNameHint}" />
                                 </StackPanel>
-                                <TextBlock Grid.Column="1" Text="{x:Bind Channels}" Padding="8,0" VerticalAlignment="Center"
+                                <Grid Grid.Column="1" ColumnSpacing="4" Padding="4,0,8,0">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Button Padding="5,2" MinWidth="0" MinHeight="0" Click="PlayInSong_Click" Tag="{x:Bind}" Visibility="{x:Bind MusicButtonVisibility, Mode=OneWay}"
+                                            ToolTipService.ToolTip="Play it in the song, with the other stems" AutomationProperties.Name="Play in the song">
+                                        <FontIcon Glyph="&#xE768;" FontSize="10" />
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Text="{x:Bind MusicText, Mode=OneWay}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           ToolTipService.ToolTip="{x:Bind MusicTip, Mode=OneWay}" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                </Grid>
+                                <TextBlock Grid.Column="2" Text="{x:Bind Channels}" Padding="8,0" VerticalAlignment="Center"
                                            ToolTipService.ToolTip="{x:Bind Channels}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Grid.Column="2" Text="{x:Bind DurationText}" Padding="8,0" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                <TextBlock Grid.Column="3" Text="{x:Bind DurationText}" Padding="8,0" VerticalAlignment="Center" HorizontalAlignment="Right"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Grid.Column="3" Text="{x:Bind RateText}" Padding="8,0" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                <TextBlock Grid.Column="4" Text="{x:Bind RateText}" Padding="8,0" VerticalAlignment="Center" HorizontalAlignment="Right"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </Grid>
                         </DataTemplate>
@@ -130,7 +158,7 @@
         </Border>
 
         <!-- Transport -->
-        <Border Grid.Row="2" Padding="12,8" CornerRadius="{ThemeResource OverlayCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}"
+        <Border x:Name="TransportPanel" Grid.Row="3" Padding="12,8" CornerRadius="{ThemeResource OverlayCornerRadius}" Background="{ThemeResource LayerFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
             <Grid ColumnSpacing="10" RowSpacing="2">
                 <Grid.RowDefinitions>

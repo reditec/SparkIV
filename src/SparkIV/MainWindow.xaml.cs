@@ -910,6 +910,51 @@ namespace SparkIV.WinUI
       }
     }
 
+    /// <summary>
+    /// "Play as interactive music": for GTA VI's score banks (.awc in Core.Score.rpf / Core.Score.Stems.rpf), those
+    /// archives themselves, and the music chunk (music_common.dat&lt;n&gt;.rel).
+    /// </summary>
+    private void FileMenu_Opening(object? sender, object e)
+    {
+      var item = FileList.SelectedItem as EntryItem;
+      InteractiveMusicItem.Visibility = item != null && IsInteractiveMusic(item) ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private bool IsInteractiveMusic(EntryItem item)
+    {
+      if (item.File == null || _current == null) return false;
+      string name = item.Name;
+      if (Viewers.MusicNames.IsScoreArchive(name) || RageLib.GtaVI.Audio.MusicData.Handles(name) && name.Contains(".dat", StringComparison.OrdinalIgnoreCase))
+        return true;
+      return name.EndsWith(".awc", StringComparison.OrdinalIgnoreCase) && _current.Path().Any(l => Viewers.MusicNames.IsScoreArchive(l.Name));
+    }
+
+    private async void ContextInteractiveMusic_Click(object sender, RoutedEventArgs e)
+    {
+      if (FileList.SelectedItem is not EntryItem item || item.File == null) return;
+      if (item.Name.EndsWith(".awc", StringComparison.OrdinalIgnoreCase) && Viewers.ViewerRegistry.Find(item.Name) is Viewers.IViewer audio)
+      {
+        Viewers.AudioView.OpenOnMusicOnce = true;
+        OpenViewer(item.File, audio);
+        return;
+      }
+      if (RageLib.GtaVI.Audio.MusicData.Handles(item.Name) && Viewers.ViewerRegistry.Find(item.Name) is Viewers.IViewer rel)
+      {
+        OpenViewer(item.File, rel);
+        return;
+      }
+      // a score archive: the music chunk of the game, from audio.rpf
+      var (music, why) = await Services.GameMusic.ForGameAsync();
+      if (music?.MusicFile != null && Viewers.ViewerRegistry.Find(music.MusicFile.Name) is Viewers.IViewer viewer)
+      {
+        OpenViewer(music.MusicFile, viewer);
+      }
+      else
+      {
+        ShowMessage(InfoBarSeverity.Warning, "The interactive music can't be opened", why ?? "The music chunk was not found in audio.rpf.");
+      }
+    }
+
     private void ContextOpenBinary_Click(object sender, RoutedEventArgs e)
     {
       if (FileList.SelectedItem is EntryItem item && item.File != null)

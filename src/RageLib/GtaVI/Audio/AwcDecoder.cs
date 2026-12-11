@@ -60,6 +60,12 @@ namespace RageLib.GtaVI.Audio
     public int Channels { get; }
     public int SampleRate { get; }
     public long FrameCount => Channels > 0 ? Pcm.Length / Channels : 0;
+    /// <summary>
+    /// For a track encoded with a run-in (the music): the run-in's last frames (interleaved, up to 20 ms), which the
+    /// encoder made from the track's end and joined to the track's first sample without a seam. A player that loops
+    /// the track fades its end into these just before the loop; null when there is none.
+    /// </summary>
+    public short[] RunIn { get; init; }
   }
 
   public static class AwcDecoder
@@ -104,7 +110,7 @@ namespace RageLib.GtaVI.Audio
         AwcCodec.Mp3 => DecodeMp3(stream, spans, data, channels, maxSeconds),
         AwcCodec.Xma2 => DecodeXma2(stream, spans, data, channels, maxSeconds),
         AwcCodec.Opus when stream.IsStreamed => TrimStreamedOpus(DecodeOpus(spans, data, channels, maxSeconds), stream.Samples),
-        AwcCodec.Opus => TrimOpus(DecodeOpus(spans, data, channels, maxSeconds), stream.Samples),
+        AwcCodec.Opus => TrimOpusAuto(DecodeOpus(spans, data, channels, maxSeconds), stream.Samples),
         AwcCodec.Vorbis when stream.VorbisHeaders != null => DecodeVorbis(stream, spans, data, channels, maxSeconds),
         _ => throw new NotSupportedException($"Codec {stream.CodecName} cannot be decoded; export the raw data instead."),
       };
@@ -118,6 +124,33 @@ namespace RageLib.GtaVI.Audio
     // Independent streams (sound effects) do not have this run-in: their sound starts within the first ~10 ms.
     private const int StreamedOpusRunIn = 1920;
 
+    // The interactive music's tracks (Core.Score banks) are not marked as streamed, but carry a run-in too: they decode
+    // to the header's sample count + a run-in of 1920 or more samples (1920 in justice_oaksmoke_013026_master_mny_kidnp,
+    // 2345 in justice_elmsnow_083126_master_robdeath), all of it in front: the run-in's last 20 ms equal the last 20 ms
+    // of the decode's final <samples> frames (within 0-4 samples, the codec's own error). Cutting only the 120-sample
+    // pre-skip left the run-in in front, so every loop jumped from the track's end into it: a click. When the decode is
+    // at least a run-in longer than the sample count, the track is its last <samples> frames; else the pre-skip trim.
+    private static AwcDecodedAudio TrimOpusAuto(AwcDecodedAudio audio, long samples)
+    {
+      long extra = audio.FrameCount - samples;
+      if (samples <= 0 || extra < StreamedOpusRunIn) return TrimOpus(audio, samples);
+      int ch = audio.Channels;
+      var track = new short[samples * ch];
+      Array.Copy(audio.Pcm, extra * ch, track, 0, samples * ch);
+      return new AwcDecodedAudio(track, ch, audio.SampleRate) { RunIn = RunInOf(audio, extra) };
+    }
+
+    // the last 20 ms in front of the track (the run-in's end), interleaved
+    private static short[] RunInOf(AwcDecodedAudio audio, long trackStart)
+    {
+      int ch = audio.Channels;
+      long n = Math.Min(960, trackStart);
+      if (n <= 0) return null;
+      var runIn = new short[n * ch];
+      Array.Copy(audio.Pcm, (trackStart - n) * ch, runIn, 0, n * ch);
+      return runIn;
+    }
+
     private static AwcDecodedAudio TrimStreamedOpus(AwcDecodedAudio audio, long samples)
     {
       int ch = audio.Channels;
@@ -127,7 +160,7 @@ namespace RageLib.GtaVI.Audio
       if (samples > 0) len = Math.Min(len, samples);   // the encoder pads the last frame
       var trimmed = new short[len * ch];
       Array.Copy(audio.Pcm, StreamedOpusRunIn * ch, trimmed, 0, (int)(len * ch));
-      return new AwcDecodedAudio(trimmed, ch, audio.SampleRate);
+      return new AwcDecodedAudio(trimmed, ch, audio.SampleRate) { RunIn = RunInOf(audio, StreamedOpusRunIn) };
     }
 
     /// <summary>

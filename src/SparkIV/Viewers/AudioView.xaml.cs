@@ -1,4 +1,4 @@
-﻿/**********************************************************************\
+/**********************************************************************\
 
  SparkIV
  Copyright (C) 2026  reditec
@@ -124,14 +124,208 @@ namespace SparkIV.WinUI.Viewers
       if (first != null)
       {
         TrackList.SelectedItem = first;
-        if (first.Track.NotPlayable == null)
+        // opened for its music: no track plays first
+        if (first.Track.NotPlayable == null && !_openOnMusic)
         {
           _ = PlayTrackAsync(first.Track);
         }
       }
       UpdatePlayback();
       TrackList.Focus(FocusState.Programmatic);
+      _ = FindMusicAsync();
     }
+
+    #region Interactive music
+
+    // Remembered while SparkIV runs: the music view was the one used last.
+    private static bool s_musicTab;
+
+    /// <summary>The next bank opened shows its music first ("Play as interactive music" in the main window).</summary>
+    internal static bool OpenOnMusicOnce { get; set; }
+    private readonly bool _openOnMusic = TakeOpenOnMusic();
+
+    private static bool TakeOpenOnMusic()
+    {
+      bool once = OpenOnMusicOnce;
+      OpenOnMusicOnce = false;
+      return once;
+    }
+    private const double MusicColumnWidth = 300;
+
+    private MusicPlayerView? _musicView;
+    private Services.MusicBank? _musicBank;
+    private bool _disposed;
+
+    /// <summary>
+    /// For a GTA VI bank of stereo Opus sounds (as the score banks are): whether it belongs to the interactive music;
+    /// then the tracks show what they do there and the music can be played as in the game. Runs in the background
+    /// (the first time it reads the game's music metadata, a few seconds).
+    /// </summary>
+    private async Task FindMusicAsync()
+    {
+      if (_bank is not AwcBank awc || _context.File.SourceGame == "RDR2") return;
+      if (!awc.Awc.Streams.Any(s => s.Codec == AwcCodec.Opus && s.Channels == 2 && !s.IsStreamed)) return;
+      var (music, _) = await Services.GameMusic.ForGameAsync();
+      if (_disposed || music == null) return;
+      var bank = await Task.Run(() => music.Identify(_context.File.Name, awc.Awc));
+      if (_disposed || bank == null) return;
+      _musicBank = bank;
+      music.Audio.UseLoadedBank(bank.Container, awc.Data, awc.Awc);
+
+      MusicHeaderColumn.Width = new GridLength(MusicColumnWidth);
+      int used = 0;
+      foreach (var row in _groups.SelectMany(g => g))
+      {
+        if (row.Track is AwcTrack t && bank.Tracks.TryGetValue(t.Stream.Id, out var use))
+        {
+          row.SetMusic(use, MusicText(use), MusicTip(use), MusicColumnWidth);
+          used++;
+        }
+        else
+        {
+          row.SetMusic(null, "", null, MusicColumnWidth);
+        }
+      }
+
+      _musicView = new MusicPlayerView(_context, music.Music, bank.Score, bank.Bank);
+      _musicView.SetStory(music.Story);
+      _musicView.Started += (s, e) => StopTrackForMusic();
+      MusicHost.Content = _musicView;
+      ViewSelector.Visibility = Visibility.Visible;
+      // its items are made when it is first shown: select one after that (else the first selection comes late)
+      ViewSelector.UpdateLayout();
+      int events = bank.Tracks.Values.SelectMany(u => u.Sections).Distinct().Sum(s => s.Events.Count(e => !e.StartsWith("FA_", StringComparison.Ordinal)));
+      MusicInfo.Title = "Interactive music";
+      MusicInfo.Message = "This bank belongs to the score " + bank.Score.Name + ": " + used.ToString("N0") + " of its " +
+                          awc.Awc.Streams.Count(s => s.Id != 0).ToString("N0") + " tracks are clips of its stems, started by " +
+                          events.ToString("N0") + " events. Right-click a track to hear it with the other stems.";
+      if (s_musicTab || _openOnMusic)
+      {
+        StopTrackForMusic();
+        ShowView(true);
+      }
+      else
+      {
+        ShowView(false);
+        MusicInfo.IsOpen = true;
+      }
+    }
+
+    /// <summary>"KICKS_ALERT · KA_COMPOUND2_ALERT +2" (its stem, the first event that starts it and how many more).</summary>
+    private static string MusicText(Services.MusicTrackUse use)
+    {
+      string stems = string.Join(" / ", use.Stems.Select(s => s.Name));
+      var events = use.Sections.OrderBy(s => s.IsFollowUp).SelectMany(s => s.Events).ToList();
+      if (events.Count > 0)
+        return stems + "  ·  " + events[0] + (events.Count > 1 ? "  +" + (events.Count - 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : "");
+      if (use.Later.Count > 0) return stems + "  ·  later in " + use.Later[0].Title;
+      return stems;
+    }
+
+    private static string MusicTip(Services.MusicTrackUse use)
+    {
+      var lines = new List<string> { "Stem: " + string.Join(", ", use.Stems.Select(StemPath)) };
+      if (use.Sections.Count > 0)
+        lines.Add("Starts with: " + string.Join(", ", use.Sections.SelectMany(s => s.Events.Count > 0 ? s.Events : new List<string> { s.Title }).Take(12)) +
+                  (use.Sections.Sum(s => Math.Max(1, s.Events.Count)) > 12 ? " ..." : ""));
+      if (use.Later.Count > 0)
+        lines.Add("Comes later in: " + string.Join(", ", use.Later.Select(s => s.Title).Take(6)) + (use.Later.Count > 6 ? " ..." : ""));
+      if (use.Clip.Next != null)
+        lines.Add("Goes on with another clip on its stem after " + use.Clip.NextBeats.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " beats");
+      lines.Add("Right-click: play it with the other stems, as in the game");
+      return string.Join("\n", lines);
+    }
+
+    private static string StemPath(MusicStem stem)
+    {
+      var parts = new List<string>();
+      for (var s = stem; s != null && s.Parent != null; s = s.Parent) parts.Insert(0, s.Name);
+      return parts.Count > 0 ? string.Join(" / ", parts) : stem.Name;
+    }
+
+    /// <summary>The item the view set itself: the selector's reports are ignored until it arrives.</summary>
+    private SelectorBarItem? _pendingItem;
+
+    private void ViewSelector_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
+    {
+      // (it also reports its first item while the bank is still being looked up: that is no choice)
+      // nothing to choose yet, or the window is closing (the selector then reports changes of its own)
+      if (_musicView == null || _disposed || !IsLoaded || sender.SelectedItem == null) return;
+      if (_pendingItem != null)
+      {
+        if (sender.SelectedItem == _pendingItem) _pendingItem = null;
+        return;
+      }
+      ShowView(sender.SelectedItem == MusicItem);
+    }
+
+    private (AppBarButton button, Visibility shown)[]? _exportVisibility;
+
+    /// <summary>Shows the tracks or the music (and keeps the selector in step).</summary>
+    private void ShowView(bool music)
+    {
+      music &= _musicView != null;
+      if (_musicView != null) s_musicTab = music;
+      MusicHost.Visibility = music ? Visibility.Visible : Visibility.Collapsed;
+      TracksPanel.Visibility = TransportPanel.Visibility = music ? Visibility.Collapsed : Visibility.Visible;
+      // the exports of the tool bar are about the selected track: not shown with the music
+      _exportVisibility ??= new[] { ExportWaveButton, ExportAllTracksButton, ExportAllButton, ExportRawButton }
+        .Select(b => (b, b.Visibility)).ToArray();
+      foreach (var (button, shown) in _exportVisibility) button.Visibility = music ? Visibility.Collapsed : shown;
+      if (music) MusicInfo.IsOpen = false;
+      var item = music ? MusicItem : TracksItem;
+      if (ViewSelector.SelectedItem != item)
+      {
+        _pendingItem = item;
+        ViewSelector.SelectedItem = item;
+        // its reports of this change come now or right after; later ones are the user's
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => _pendingItem = null);
+      }
+    }
+
+    /// <summary>The music plays: the track (and one still being decoded) stops.</summary>
+    private void StopTrackForMusic()
+    {
+      _loadVersion++;
+      _busyNote = null;
+      _bank.Stop();
+      UpdatePlayback();
+    }
+
+    private void OpenMusic_Click(object sender, RoutedEventArgs e) => ShowView(true);
+
+    private void TrackList_ContextRequested(UIElement sender, ContextRequestedEventArgs e)
+    {
+      var row = (e.OriginalSource as FrameworkElement)?.DataContext as AudioTrackRow;
+      if (row?.Music == null || _musicView == null) return;
+      e.Handled = true;
+      TrackList.SelectedItem = row;
+      var flyout = new MenuFlyout();
+      var all = new MenuFlyoutItem { Text = "Play in the music, with the other stems", Icon = new FontIcon { Glyph = "" } };
+      all.Click += (s, a) => PlayInMusic(row, alone: false);
+      var alone = new MenuFlyoutItem { Text = "Play in the music, only its stem (" + string.Join(", ", row.Music.Stems.Select(st => st.Name)) + ")" };
+      alone.Click += (s, a) => PlayInMusic(row, alone: true);
+      flyout.Items.Add(all);
+      flyout.Items.Add(alone);
+      if (e.TryGetPosition(TrackList, out var point))
+        flyout.ShowAt(TrackList, new FlyoutShowOptions { Position = point });
+      else
+        flyout.ShowAt(e.OriginalSource as FrameworkElement ?? TrackList);
+    }
+
+    private void PlayInSong_Click(object sender, RoutedEventArgs e)
+    {
+      if ((sender as FrameworkElement)?.Tag is AudioTrackRow row) PlayInMusic(row, alone: false);
+    }
+
+    private void PlayInMusic(AudioTrackRow row, bool alone)
+    {
+      if (row.Music == null || _musicView == null) return;
+      ShowView(true);
+      _musicView.PlayInContext(row.Music.Clip, alone);
+    }
+
+    #endregion
 
     #region Track list
 
@@ -171,6 +365,8 @@ namespace SparkIV.WinUI.Viewers
         "Channels" => r => r.Channels,
         "Length" => r => r.Track.Length,
         "Rate" => r => r.Track.SamplesPerSecond,
+        // tracks the music does not use come last
+        "Music" => r => (r.MusicText.Length == 0 ? "1" : "0") + r.MusicText,
         _ => r => (r.Name.StartsWith("0x", StringComparison.Ordinal) ? "1" : "0") + r.Name.ToUpperInvariant(),
       };
 
@@ -319,6 +515,8 @@ namespace SparkIV.WinUI.Viewers
 
     private void StartPlayback()
     {
+      // one player at a time: the bank's track stops the music
+      _musicView?.StopMusic();
       try
       {
         _bank.Play();
@@ -595,6 +793,8 @@ namespace SparkIV.WinUI.Viewers
 
     public void Dispose()
     {
+      _disposed = true;
+      _musicView?.Dispose();
       _loadVersion++;
       _timer.Stop();
       _bank.Dispose();
@@ -607,6 +807,32 @@ namespace SparkIV.WinUI.Viewers
     public IReadOnlyList<ViewerExport> Exports(object loaded)
     {
       if (loaded is AwcBank)
+      {
+        var awcForms = new List<ViewerExport>(AwcExports());
+        // a score bank: its interactive music (the game's music metadata is read once, a few seconds)
+        if (MusicOf((AwcBank)loaded) is (Services.GameMusic gm, Services.MusicBank mb))
+        {
+          awcForms.Add(new ViewerExport("music", "the interactive music: each section an event starts, as the game plays it (.wav)", "",
+                                        (l, folder) => Services.MusicExport.RenderBank(gm, mb, folder)));
+          awcForms.Add(ViewerExport.Text("music-text", "the interactive music of this bank as text", ".txt",
+                                         l => Services.MusicExport.Text(gm.Music, mb.Score, mb.Bank, gm.Story)));
+        }
+        return awcForms;
+      }
+      return IvaudExports(loaded);
+    }
+
+    /// <summary>The score and mission of a GTA VI bank of stereo Opus sounds, or null.</summary>
+    private static (Services.GameMusic, Services.MusicBank)? MusicOf(AwcBank bank)
+    {
+      if (bank.SourceGame == "RDR2" || !bank.Awc.Streams.Any(s => s.Codec == AwcCodec.Opus && s.Channels == 2 && !s.IsStreamed)) return null;
+      var (music, _) = Services.GameMusic.ForGameAsync().GetAwaiter().GetResult();
+      var found = music?.Identify(bank.FileName, bank.Awc);
+      return music != null && found != null ? (music, found) : null;
+    }
+
+    private static IReadOnlyList<ViewerExport> AwcExports()
+    {
       {
         // "Export all tracks"
         return new[] { new ViewerExport("wav", "every track as a WAV file", "", (l, folder) =>
@@ -649,7 +875,10 @@ namespace SparkIV.WinUI.Viewers
           return count;
         }) };
       }
+    }
 
+    private static IReadOnlyList<ViewerExport> IvaudExports(object loaded)
+    {
       var bank = (IvaudBank)loaded;
       var list = new List<ViewerExport>
       {
@@ -690,7 +919,7 @@ namespace SparkIV.WinUI.Viewers
       // GTA VI audio wave containers start with "ADAT".
       if (Services.AwcWaveExport.IsAwc(data))
       {
-        return new AwcBank(ParseNamed(file, data), data);
+        return new AwcBank(ParseNamed(file, data), data) { FileName = file.Name, SourceGame = file.SourceGame };
       }
       var audio = new AudioFile();
       audio.Open(new MemoryStream(data));

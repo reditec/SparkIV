@@ -235,7 +235,7 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                         <ListView.ContextFlyout>
-                            <MenuFlyout>
+                            <MenuFlyout Opening="FileMenu_Opening">
                                 <MenuFlyoutItem Text="Open" Click="ContextOpen_Click">
                                     <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8E5;" /></MenuFlyoutItem.Icon>
                                 </MenuFlyoutItem>
@@ -250,6 +250,10 @@
                                 </MenuFlyoutItem>
                                 <MenuFlyoutItem Text="Export audio as WAV…" Click="ExportWav_Click">
                                     <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE8D6;" /></MenuFlyoutItem.Icon>
+                                </MenuFlyoutItem>
+                                <MenuFlyoutItem x:Name="InteractiveMusicItem" Text="Play as interactive music" Click="ContextInteractiveMusic_Click" Visibility="Collapsed"
+                                                ToolTipService.ToolTip="GTA VI score music: the sections of its missions with all their stems, as the game plays them">
+                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xEC4F;" /></MenuFlyoutItem.Icon>
                                 </MenuFlyoutItem>
                                 <MenuFlyoutSeparator />
                                 <MenuFlyoutItem Text="Copy path" Click="ContextCopyPath_Click"

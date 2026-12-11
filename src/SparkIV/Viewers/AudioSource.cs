@@ -272,6 +272,13 @@ namespace SparkIV.WinUI.Viewers
     private readonly Dictionary<AwcStream, AwcDecodedAudio> _decoded = new Dictionary<AwcStream, AwcDecodedAudio>();
     private bool _downmix = true;
 
+    /// <summary>The parsed bank and its bytes (the music view plays from them instead of reading the bank again).</summary>
+    internal AwcFile Awc => _awc;
+    /// <summary>The bank's file name and game (to find its interactive music).</summary>
+    internal string FileName { get; init; } = "";
+    internal string? SourceGame { get; init; }
+    internal byte[] Data => _data;
+
     public AwcBank(AwcFile awc, byte[] data)
     {
       _awc = awc;
